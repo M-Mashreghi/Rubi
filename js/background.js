@@ -1,4 +1,5 @@
-importScripts("i18n-bg.js", "events-core.js", "site-flag.js");
+// Chrome loads the helpers here; Firefox lists them in its manifest (its background page has no importScripts).
+if (typeof importScripts === "function") importScripts("i18n-bg.js", "events-core.js", "site-flag.js");
 
 // Clicking the toolbar icon opens a new tab (the Rubi page).
 chrome.action.onClicked.addListener(() => chrome.tabs.create({}));
@@ -159,7 +160,10 @@ const SOUNDS = "kamyar_sounds";
 async function soundsState() {
 	return (await chrome.storage.local.get(SOUNDS))[SOUNDS] || null;
 }
+// In Firefox the background page can play sound itself: js/offscreen.js is loaded there and listens directly.
+const toOffscreen = (m) => (self.RubiOffscreen ? self.RubiOffscreen.handle(m) : chrome.runtime.sendMessage(m).catch(() => {}));
 async function hasOffscreen() {
+	if (self.RubiOffscreen) return true;
 	if (!chrome.runtime.getContexts) return false;
 	const c = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
 	return c.length > 0;
@@ -174,17 +178,17 @@ async function applySounds() {
 			await offscreenBusy;
 			offscreenBusy = null;
 		}
-		chrome.runtime.sendMessage({ target: "kamyar-offscreen", type: "sounds", state: s }).catch(() => {});
+		toOffscreen({ target: "kamyar-offscreen", type: "sounds", state: s });
 		if (s.endAt && s.endAt > Date.now()) chrome.alarms.create("kamyar-sounds-end", { when: s.endAt });
 		else chrome.alarms.clear("kamyar-sounds-end");
 	} else {
 		chrome.alarms.clear("kamyar-sounds-end");
 		if (await hasOffscreen()) {
-			chrome.runtime.sendMessage({ target: "kamyar-offscreen", type: "sounds", state: s }).catch(() => {});
+			toOffscreen({ target: "kamyar-offscreen", type: "sounds", state: s });
 			// Let the sound fade out, then close the document.
 			setTimeout(async () => {
 				const now = await soundsState();
-				if (!(now && now.playing) && (await hasOffscreen())) chrome.offscreen.closeDocument().catch(() => {});
+				if (!(now && now.playing) && (await hasOffscreen()) && chrome.offscreen) chrome.offscreen.closeDocument().catch(() => {});
 			}, 1600);
 		}
 	}
@@ -197,11 +201,11 @@ async function playWelcome(m) {
 		await offscreenBusy;
 		offscreenBusy = null;
 	}
-	chrome.runtime.sendMessage({ target: "kamyar-offscreen", type: "welcome", id: m.id, vol: m.vol, data: m.data }).catch(() => {});
+	toOffscreen({ target: "kamyar-offscreen", type: "welcome", id: m.id, vol: m.vol, data: m.data });
 	clearTimeout(welcomeClose);
 	welcomeClose = setTimeout(async () => {
 		const s = await soundsState();
-		if (!(s && s.playing) && (await hasOffscreen())) chrome.offscreen.closeDocument().catch(() => {});
+		if (!(s && s.playing) && (await hasOffscreen()) && chrome.offscreen) chrome.offscreen.closeDocument().catch(() => {});
 	}, 15000);
 }
 chrome.storage.onChanged.addListener((c, area) => {
@@ -365,7 +369,8 @@ chrome.notifications.onButtonClicked.addListener(async (nid, btn) => {
 // Copies installed from the zip can't update themselves, so they look at GitHub and point people to the store.
 const REPO = "M-Mashreghi/Rubi";
 const STORE_URL = "https://chromewebstore.google.com/detail/ohpaebogaegajgcgeemadkdinfohpemp";
-const fromStore = () => !!chrome.runtime.getManifest().update_url;
+// Chrome Web Store and Firefox Add-ons both update Rubi by themselves
+const fromStore = () => !!chrome.runtime.getManifest().update_url || !!chrome.runtime.getManifest().browser_specific_settings;
 const newer = (a, b) => {
 	const x = String(a).replace(/^v/, "").split(".").map(Number), y = String(b).replace(/^v/, "").split(".").map(Number);
 	for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
@@ -390,6 +395,7 @@ chrome.tabs.onRemoved.addListener(async () => {
 async function checkUpdate(force) {
 	if (fromStore()) {
 		try {
+			if (!chrome.runtime.requestUpdateCheck) return;
 			const r = await chrome.runtime.requestUpdateCheck();
 			const status = r && (r.status || r[0]), version = r && (r.version || (r[1] && r[1].version));
 			if (status === "update_available" && version) await applyStoreUpdate(version);

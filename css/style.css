@@ -1645,3 +1645,21 @@ html.has-wall :is(.card, .panel, .widget, .rail, .search-card, .side-panel, .app
 .scale-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .scale-chip { cursor: pointer; border: 1px solid var(--border); padding: 4px 12px; font-size: 12.5px; line-height: 1.5; }
 .scale-chip.on { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
+
+/* import from browsers: where from */
+.ib-src { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.ib-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: inherit; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.ib-chip > span { font-size: 20px; line-height: 1.2; }
+.ib-chip strong { font-size: 13.5px; }
+.ib-chip small { font-size: 11.5px; line-height: 1.5; }
+.ib-chip:hover { border-color: var(--accent); }
+.ib-chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); }
+.ib-ntp { border: 1px dashed var(--border); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; }
+.ib-ntp ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; }
+.ib-ntp code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; }
+.ib-ntp textarea { width: 100%; margin-top: 4px; font-size: 12px; }
+.ib-group { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 640px) { .ib-src { grid-template-columns: 1fr; } }
+.dialog .ib-chip { gap: 2px; margin: 0; font-weight: normal; }
+.ib-ntp textarea.code { height: 96px; min-height: 0; resize: vertical; white-space: pre; }
+.ib-ntp #ibNtpPaste { height: 40px; min-height: 0; resize: none; }

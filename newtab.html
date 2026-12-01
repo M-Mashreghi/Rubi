@@ -11,6 +11,7 @@
 	<script src="js/themes.js"></script>
 	<script src="js/theme-preload.js"></script>
 	<script src="js/scale.js"></script>
+	<script src="js/compat.js"></script>
 </head>
 <body>
 	<video id="bgVideo" class="bg-video" muted loop autoplay playsinline hidden></video>
@@ -585,7 +586,23 @@
 	<dialog id="importBmDialog" class="dialog">
 		<form method="dialog" class="dialog-body">
 			<h3 data-i18n="importBrowser"></h3>
-			<p class="muted small" data-i18n="importBrowserHint"></p>
+			<p class="muted small" data-i18n="ibHint"></p>
+			<div class="ib-src" role="group">
+				<button type="button" class="ib-chip" data-src="browser"><span>🌐</span><strong data-i18n="ibSrcBrowser"></strong><small class="muted" data-i18n="ibSrcBrowserHint"></small></button>
+				<button type="button" class="ib-chip" data-src="ntp"><span>🧩</span><strong data-i18n="ibSrcNtp"></strong><small class="muted" data-i18n="ibSrcNtpHint"></small></button>
+				<label class="ib-chip" data-src="file"><span>📄</span><strong data-i18n="ibSrcFile"></strong><small class="muted" data-i18n="ibSrcFileHint"></small><input id="ibFile" type="file" accept=".html,.htm,.json,.txt,text/html,application/json,text/plain" hidden /></label>
+			</div>
+			<div id="ibNtp" class="ib-ntp" hidden>
+				<ol>
+					<li><span data-i18n="ibNtp1"></span> <code id="ibNtpUrl" dir="ltr"></code> <button id="ibNtpUrlCopy" class="link-btn small" type="button" data-i18n="copyCode"></button></li>
+					<li data-i18n="ibNtp2"></li>
+					<li><span data-i18n="ibNtp3"></span>
+						<textarea id="ibNtpCode" class="code" dir="ltr" readonly spellcheck="false" rows="4"></textarea>
+						<button id="ibNtpCopy" class="btn btn-ghost small" type="button" data-i18n="copyCode"></button></li>
+					<li><span data-i18n="ibNtp4"></span>
+						<textarea id="ibNtpPaste" dir="ltr" spellcheck="false" rows="2" data-i18n-ph="ibNtpPastePh"></textarea></li>
+				</ol>
+			</div>
 			<input id="ibFilter" type="search" data-i18n-ph="filterPh" />
 			<div id="ibList" class="ib-list"></div>
 			<div class="dialog-actions">
@@ -843,6 +860,10 @@
 					<div class="set-card setting-row">
 						<div><strong data-i18n="fromDastyar"></strong><p class="muted small" data-i18n="fromDastyarHint"></p></div>
 						<button id="dastyarBtn" class="btn btn-ghost" type="button" data-i18n="fromDastyarBtn"></button>
+					</div>
+					<div class="set-card setting-row">
+						<div><strong data-i18n="fromBrowsers"></strong><p class="muted small" data-i18n="fromBrowsersHint"></p></div>
+						<button id="browsersBtn" class="btn btn-ghost" type="button" data-i18n="fromBrowsersBtn"></button>
 					</div>
 				</section>
 

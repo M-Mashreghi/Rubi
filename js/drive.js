@@ -21,7 +21,7 @@
 
 	async function getToken(interactive) {
 		try {
-			const r = await chrome.identity.getAuthToken({ interactive });
+			const r = await Compat.identity.getAuthToken({ interactive });
 			const token = typeof r === "string" ? r : r && r.token;
 			if (!token) throw new DriveError("no-token", 401);
 			return token;
@@ -35,7 +35,7 @@
 		const token = await getToken(interactive);
 		const res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: "Bearer " + token } });
 		if (res.status === 401 && !retried) {
-			await chrome.identity.removeCachedAuthToken({ token });
+			await Compat.identity.removeCachedAuthToken({ token });
 			return request(url, opts, interactive, true);
 		}
 		if (!res.ok) throw new DriveError("Drive " + res.status + ": " + (await res.text()).slice(0, 200), res.status);
@@ -78,7 +78,7 @@
 
 	async function getEmail() {
 		try {
-			const info = await chrome.identity.getProfileUserInfo({ accountStatus: "ANY" });
+			const info = await Compat.identity.getProfileUserInfo({ accountStatus: "ANY" });
 			return (info && info.email) || "";
 		} catch {
 			return "";
@@ -117,7 +117,7 @@
 		async disconnect() {
 			try {
 				const token = await getToken(false);
-				await chrome.identity.removeCachedAuthToken({ token });
+				await Compat.identity.removeCachedAuthToken({ token });
 				await fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(token), { method: "POST" }).catch(() => {});
 			} catch {}
 			fileId = null;

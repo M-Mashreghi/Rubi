@@ -31,7 +31,7 @@
 	let email = "";
 	async function loadEmail() {
 		try {
-			const info = await chrome.identity.getProfileUserInfo({ accountStatus: "ANY" });
+			const info = await Compat.identity.getProfileUserInfo({ accountStatus: "ANY" });
 			email = (info && info.email) || "";
 		} catch {
 			email = "";

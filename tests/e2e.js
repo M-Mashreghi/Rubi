@@ -398,14 +398,15 @@ function i18nParity() {
 		await wait(100);
 		document.querySelectorAll(".pet-kind")[2].click();
 		document.querySelector("#petDialog .dialog-actions .btn:not(.btn-ghost)").click();
-		await wait(300);
-		const home = document.querySelector("#petHome .pet-svg.parrot");
+		await wait(1200);
+		// 3D when WebGL works, the flat picture otherwise
+		const home = Pet.is3d ? document.querySelector("#petHome canvas.pet-3d") : document.querySelector("#petHome .pet-svg.parrot");
 		const before = Pet.stats().xp;
 		await Store.add("todo", { text: "pet test", done: true, doneAt: Date.now() });
 		await wait(300);
 		const grew = Pet.stats().xp === before + 10;
 		const bubble = !document.querySelector("#petHome .pet-bubble").hidden;
-		const tricked = Object.keys(PetFx.TRICKS).length === 8 && !!Pet.show("flip") === false && document.querySelector("#petHome .pet-body").classList.contains("tr-flip");
+		const tricked = Object.keys(PetFx.TRICKS).length === 8 && !!Pet.show("flip") === false && (Pet.is3d || document.querySelector("#petHome .pet-body").classList.contains("tr-flip"));
 		Pet.feed();
 		await wait(100);
 		const fed = Date.now() - H.setting("pet", {}).fed < 5000;
@@ -414,6 +415,26 @@ function i18nParity() {
 		return [offFirst, asked, !!home, grew, bubble, tricked, fed, !document.getElementById("petHome"), !Pet.invite()];
 	});
 	check("the pet is off until asked, can be adopted, grows with a finished task, reacts, does its own tricks, eats and can be turned off", pet.every(Boolean), pet);
+	const pet3 = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		await Store.setSetting("pet", { ...H.setting("pet", {}), on: true, kind: "penguin", look: "3d" });
+		await wait(1500);
+		const mounted = Pet.is3d && !!document.querySelector("#petHome canvas.pet-3d") && document.querySelector("#petHome canvas.pet-3d").width > 0;
+		const kinds = Object.keys(Pet3D.MOVES).length === 8 && Object.values(Pet3D.MOVES).every((m) => m.length >= 8 && m.every((x) => Pet3D.LEN[x]));
+		const all = [...new Set(Object.values(Pet3D.MOVES).flat())];
+		const named = all.length >= 22 && ["fa", "en", "fr", "de"].every((l) => all.every((m) => I18n.strings[l]["petMv_" + m]));
+		Pet.show("slide"); await wait(300); Pet.walk(); await wait(300);
+		H.openPet(); await wait(200);
+		const chips = document.querySelectorAll("#petDialog .pet-moves .chip").length === Pet3D.MOVES.penguin.length;
+		document.getElementById("petDialog").close();
+		await Store.setSetting("pet", { ...H.setting("pet", {}), look: "flat" });
+		await wait(300);
+		const flat = !Pet.is3d && !!document.querySelector("#petHome .pet-svg.penguin") && !document.querySelector("#petHome canvas");
+		await Store.setSetting("pet", { ...H.setting("pet", {}), on: false, look: "3d" });
+		await wait(200);
+		return [mounted, kinds, named, chips, flat, !document.querySelector("canvas.pet-3d:not(.pet-big canvas)") || !document.getElementById("petHome")];
+	});
+	check("the 3D pet shows up, every animal has its own moves in 4 languages, it walks, and the flat look still works", pet3.every(Boolean), pet3);
 	const sky = await page.evaluate(() => {
 		const m = Sky.moonSvg(0.25);
 		const ev = Sky.events(new Date(2026, 10, 27, 12));
@@ -537,6 +558,33 @@ function i18nParity() {
 		return [!!m.items.c1, st.badges.a === 5 && st.badges.b === 6 && st.badges.z === 90, st.funStats.gamesPlayed === 40 && st.funStats.lastVisit === "2026-12-01", st.tunes.length === 1 && st.pet.kind === "fox"];
 	});
 	check("restoring a backup on a new computer keeps letters, pet, tunes, every badge and the larger counts", bk.every(Boolean), bk);
+	const bd = await page.evaluate(() => {
+		const L = Badges.LIST, ids = new Set(L.map((b) => b[0]));
+		const words = ["fa", "en", "fr", "de"].every((l) => L.every((b) => I18n.strings[l]["bd_" + b[0]] && I18n.strings[l]["bdd_" + b[2]]));
+		return [L.length === 79, ids.size === L.length, L.every((b) => typeof Badges.M[b[2]]() === "number"), words];
+	});
+	check("79 badges, each with a counter and a name and line in 4 languages", bd.every(Boolean), bd);
+	const ib = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		H.openBrowserImport();
+		await wait(100);
+		const chips = document.querySelectorAll("#importBmDialog .ib-chip").length === 3;
+		document.querySelector('#importBmDialog .ib-chip[data-src="ntp"]').click();
+		const snippet = document.getElementById("ibNtpCode").value.includes("shadowRoot") && /new-tab-page|newtab|about:home/.test(document.getElementById("ibNtpUrl").textContent);
+		const paste = (text) => { const a = document.getElementById("ibNtpPaste"); a.value = text; a.dispatchEvent(new Event("input")); };
+		paste(JSON.stringify({ source: "newtab", sites: [{ title: "Digikala", url: "https://www.digikala.com/" }, { title: "Wiki", url: "https://fa.wikipedia.org/" }] }));
+		await wait(50);
+		paste('<DL><p><DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Bar</H3><DL><p><DT><A HREF="https://news.ycombinator.com/">HN</A><DT><H3>Work</H3><DL><p><DT><A HREF="https://linear.app/">Linear</A></DL><p></DL><p></DL>');
+		await wait(50);
+		const listed = document.querySelectorAll("#ibList .ib-row").length === 4 && document.querySelectorAll("#ibList .ib-row input:checked").length >= 2;
+		document.querySelectorAll("#ibList .ib-row input:not(:checked)").forEach((c) => c.click());
+		document.getElementById("ibAdd").click();
+		await wait(200);
+		const bm = Store.list("bookmark"), byUrl = (u) => bm.find((b) => b.url === u);
+		const work = Store.list("folder").find((f) => f.title === "Work");
+		return [chips, snippet, listed, !!byUrl("https://www.digikala.com/") && !byUrl("https://www.digikala.com/").folder, !!work && byUrl("https://linear.app/")?.folder === work.id, !!byUrl("https://news.ycombinator.com/") && !byUrl("https://news.ycombinator.com/").folder];
+	});
+	check("sites come over from a browser's new-tab shortcuts and from a bookmarks file, with their folders", ib.every(Boolean), ib);
 	check("no page errors", errors.length === 0, errors);
 	await ctx.close();
 	console.log(`\n${passed} passed, ${failed} failed`);

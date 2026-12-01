@@ -117,11 +117,21 @@
 		return `<svg class="pet-svg ${kind} ${mood}" viewBox="0 0 120 124" aria-hidden="true">${p.join("")}${extra}</svg>`;
 	}
 
+	/* ---------- 3D (js/pet3d.js, loaded only when the pet is on) ---------- */
+	let p3 = null, inst3d = null;
+	const want3d = (c = cfg()) => c.look !== "flat" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+	function load3d() {
+		if (window.Pet3D || p3) return;
+		p3 = import("./pet3d.js").then(() => { place(); card?.rebuild(); }).catch(() => {});
+	}
+	const can3d = () => !!window.Pet3D?.supported();
+
 	/* ---------- the pet in the corner ---------- */
 	let home, bubbleT = 0, lastLevel = 0, seen = null;
 	function place() {
 		const c = cfg();
-		if (!c.on) { home?.remove(); home = null; return; }
+		if (!c.on) { inst3d?.dispose(); inst3d = null; home?.remove(); home = null; return; }
+		if (want3d(c)) load3d();
 		if (!home) {
 			home = el("div", { id: "petHome", class: "pet-home" });
 			home.addEventListener("click", (e) => { if (!e.target.closest(".pet-menu")) love(); });
@@ -131,18 +141,30 @@
 		const s = stats(c);
 		home.classList.toggle("start", c.side === "start");
 		home.style.setProperty("--pet-scale", String(0.8 + Math.min(s.level, 15) * 0.035));
-		const kindMood = c.kind + s.mood + s.level;
+		const use3d = want3d(c) && can3d();
+		const kindMood = c.kind + s.mood + s.level + (use3d ? "3d" : "") + I18n.lang;
 		if (home.dataset.k !== kindMood) {
 			home.dataset.k = kindMood;
+			// the body stays the same element, so a 3D pet keeps its picture while its look changes
+			const body = home.querySelector(".pet-body") || el("div", { class: "pet-body", role: "button" });
+			body.title = `${petName(c)} · ${t("petLevel", { n: num(s.level) })}`;
+			body.setAttribute("aria-label", petName(c));
 			home.replaceChildren(
 				el("div", { class: "pet-bubble", hidden: true }),
-				el("div", { class: "pet-body", title: `${petName(c)} · ${t("petLevel", { n: num(s.level) })}`, role: "button", "aria-label": petName(c) }),
+				body,
 				el("div", { class: "pet-menu" },
 					el("button", { type: "button", class: "icon-btn small", title: t("petFeed"), onclick: feed }, FOOD[c.kind]),
 					el("button", { type: "button", class: "icon-btn small", title: t("petPet"), onclick: love }, "🤚"),
 					el("button", { type: "button", class: "icon-btn small", title: t("petTrick"), onclick: show }, "🎪"),
 					el("button", { type: "button", class: "icon-btn small", title: t("petManage"), onclick: () => openDialog() }, "⚙")));
-			home.querySelector(".pet-body").innerHTML = svg(c.kind, s.mood, s.level);
+			if (use3d && !inst3d) inst3d = Pet3D.mount(body, { kind: c.kind, mood: s.mood, level: s.level });
+			if (!use3d && inst3d) { inst3d.dispose(); inst3d = null; }
+			body.classList.toggle("is3d", !!inst3d);
+			body.querySelectorAll(".pet-svg, .pet-zz").forEach((x) => x.remove());
+			if (inst3d) {
+				inst3d.set({ kind: c.kind, mood: s.mood, level: s.level });
+				if (s.mood === "sleep") body.append(el("span", { class: "pet-zz" }, "z"), el("span", { class: "pet-zz two" }, "z"));
+			} else body.insertAdjacentHTML("afterbegin", svg(c.kind, s.mood, s.level));
 		}
 		if (s.level > lastLevel && lastLevel) levelUp(s.level);
 		lastLevel = s.level;
@@ -157,6 +179,7 @@
 		bubbleT = setTimeout(() => (b.hidden = true), ms);
 	}
 	function hop() {
+		if (inst3d) return inst3d.trick("hop");
 		const b = home?.querySelector(".pet-body");
 		if (!b) return;
 		b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop");
@@ -172,7 +195,8 @@
 		const c = cfg(), b = home?.querySelector(".pet-body");
 		if (!b) return;
 		stopWalk();
-		PetFx.trick(b, c.kind, typeof name === "string" ? name : "");
+		if (inst3d) inst3d.trick(typeof name === "string" ? name : "");
+		else PetFx.trick(b, c.kind, typeof name === "string" ? name : "");
 		voice();
 	}
 	function hearts() {
@@ -199,7 +223,7 @@
 		const fresh = Date.now() - (c.fed || 0) > 2 * HOUR;
 		save({ fed: Date.now(), treats: (c.treats || 0) + (fresh ? 1 : 0) });
 		if (fresh) H.bump("petFeeds");
-		hop();
+		if (inst3d) inst3d.trick("eat"); else hop();
 		voice("munch");
 		if (fresh) setTimeout(() => voice(), 800);
 		const r = home?.querySelector(".pet-body")?.getBoundingClientRect();
@@ -250,17 +274,18 @@
 		const dist = Math.min(260, innerWidth * 0.18);
 		home.style.setProperty("--walk", toCenter * dist + "px");
 		home.classList.remove("walking"); void home.offsetWidth; home.classList.add("walking");
+		inst3d?.walk(toCenter, 7);
 		clearTimeout(walkT);
 		walkT = setTimeout(stopWalk, 7000);
 	}
-	function stopWalk() { clearTimeout(walkT); home?.classList.remove("walking"); }
+	function stopWalk() { clearTimeout(walkT); home?.classList.remove("walking"); inst3d?.stopWalk(); }
 	function idle() {
 		const c = cfg();
 		if (!c.on || !home || document.hidden || home.matches(":hover") || still() || document.querySelector("dialog[open]")) return;
 		if (stats(c).mood === "sleep") return;
 		const r = Math.random();
 		if (r < 0.35) walk();
-		else if (r < 0.75) PetFx.trick(home.querySelector(".pet-body"), c.kind);
+		else if (r < 0.75) { if (inst3d) inst3d.trick(); else PetFx.trick(home.querySelector(".pet-body"), c.kind); }
 	}
 	(function loop() { setTimeout(() => { idle(); loop(); }, 14000 + Math.random() * 16000); })();
 	let lookRaf = 0, lastX = 0, lastY = 0;
@@ -269,6 +294,10 @@
 		if (lookRaf || !home) return;
 		lookRaf = requestAnimationFrame(() => {
 			lookRaf = 0;
+			if (inst3d || bigInst) for (const [i, n] of [[inst3d, home?.querySelector(".pet-body")], [bigInst, bigHost]]) {
+				const b = i && n?.getBoundingClientRect();
+				if (b && b.width) i.lookAt((lastX - (b.left + b.width / 2)) / 320, (lastY - (b.top + b.height * 0.35)) / 260);
+			}
 			const g = home?.querySelector(".pet-look"), svgEl = home?.querySelector(".pet-svg");
 			if (!g || !svgEl) return;
 			const b = svgEl.getBoundingClientRect();
@@ -302,6 +331,10 @@
 			return b;
 		}));
 		const snd = el("input", { type: "checkbox", checked: c.sound !== false });
+		const look3d = el("input", { type: "checkbox", checked: c.look !== "flat" });
+		// the moves of the chosen animal, to try one by one (3D only)
+		const moves = on && inst3d && kind === c.kind ? el("div", { class: "pet-moves" }, el("strong", {}, t("petMoves")),
+			el("div", { class: "fun-row", style: "gap:6px" }, ...Pet3D.MOVES[c.kind].map((m) => el("button", { type: "button", class: "chip", onclick: () => { dlg.close(); setTimeout(() => show(m), 250); } }, t("petMv_" + m))))) : "";
 		const side = el("select", {}, el("option", { value: "start" }, t("petSideStart")), el("option", { value: "end" }, t("petSideEnd")));
 		side.value = c.side;
 		const body = el("div", { class: "dialog-body" },
@@ -310,13 +343,15 @@
 			on ? meter(c, s) : el("p", { class: "muted", style: "margin:0;line-height:1.8" }, t("petIntro")),
 			el("strong", {}, t("petChoose")), kinds,
 			el("div", { class: "pet-fields" }, el("label", {}, t("petName"), name), el("label", {}, t("petSide"), side)),
-			el("label", { class: "g-free" }, snd, " 🔊 " + t("petSound")),
+			el("div", { class: "fun-row", style: "gap:16px" }, el("label", { class: "g-free" }, snd, " 🔊 " + t("petSound")),
+				can3d() || !window.Pet3D ? el("label", { class: "g-free" }, look3d, " 🧊 " + t("petLook3d")) : ""),
+			moves,
 			el("p", { class: "muted small", style: "margin:0" }, t("petHow")),
 			el("div", { class: "dialog-actions" },
 				on ? el("button", { type: "button", class: "btn btn-ghost", onclick: () => { save({ on: false }); place(); dlg.close(); H.toast(t("petBye", { name: petName(c) })); card?.rebuild(); } }, t("petOff")) : el("span"),
 				el("span", { class: "grow" }),
 				el("button", { type: "button", class: "btn", onclick: () => {
-					const nc = { ...cfg(), on: true, kind, name: name.value.trim(), side: side.value, sound: snd.checked };
+					const nc = { ...cfg(), on: true, kind, name: name.value.trim(), side: side.value, sound: snd.checked, look: look3d.checked ? "3d" : "flat" };
 					// Growth counts from the first adoption and stays when the pet is changed or turned off and on.
 					if (!c.since) nc.since = Date.now();
 					Store.setSetting("pet", nc);
@@ -359,24 +394,33 @@
 	}
 
 	/* ---------- the fun page card ---------- */
-	let card;
+	let card, bigHost = null, bigInst = null;
 	function cardBody() {
 		const c = cfg();
 		if (!c.on) {
+			if (bigInst) { bigInst.dispose(); bigInst = null; bigHost = null; }
 			const row = el("div", { class: "pet-ask-row big" }, ...["cat", "dog", "parrot", "rabbit"].map((k) => { const s = el("span"); s.innerHTML = svg(k, "happy"); return s; }));
 			return el("div", { class: "fun-pet" }, row, el("p", { class: "muted", style: "margin:0;line-height:1.8" }, t("petIntro")),
 				el("button", { type: "button", class: "btn", onclick: openDialog }, "🐾 " + t("petAdopt")));
 		}
 		const s = stats(c);
-		const pic = el("div", { class: "pet-big", onclick: love, title: t("petPet") });
-		pic.innerHTML = svg(c.kind, s.mood, s.level);
+		let pic;
+		if (want3d(c) && can3d()) {
+			// one 3D picture for the card, kept across redraws (a page can only hold a few WebGL pictures)
+			bigHost ||= el("div", { class: "pet-big is3d", onclick: () => { love(); bigInst?.trick("hop"); } });
+			bigHost.title = t("petPet");
+			bigInst ||= Pet3D.mount(bigHost, { kind: c.kind, mood: s.mood, level: s.level });
+			bigInst?.set({ kind: c.kind, mood: s.mood, level: s.level });
+		} else if (bigInst) { bigInst.dispose(); bigInst = null; bigHost = null; }
+		if (bigInst) pic = bigHost;
+		else { pic = el("div", { class: "pet-big", onclick: love, title: t("petPet") }); pic.innerHTML = svg(c.kind, s.mood, s.level); }
 		return el("div", { class: "fun-pet on" },
 			el("div", { class: "fun-row", style: "gap:14px;align-items:center" }, pic,
 				el("div", { class: "grow" }, el("strong", { class: "pet-title" }, petName(c)), el("small", { class: "muted", style: "display:block" }, t("petK_" + c.kind) + " · " + t("petMood_" + s.mood)), meter(c, s))),
 			el("div", { class: "fun-row", style: "gap:8px" },
 				el("button", { type: "button", class: "btn small", onclick: () => { feed(); card.rebuild(); } }, FOOD[c.kind] + " " + t("petFeed")),
 				el("button", { type: "button", class: "btn small", onclick: () => { love(); card.rebuild(); } }, "🤚 " + t("petPet")),
-				el("button", { type: "button", class: "btn small", onclick: (e) => { const b = e.target.closest(".fun-pet").querySelector(".pet-big"); PetFx.trick(b, cfg().kind); voice(); } }, "🎪 " + t("petTrick")),
+				el("button", { type: "button", class: "btn small", onclick: (e) => { const b = e.target.closest(".fun-pet").querySelector(".pet-big"); if (bigInst) bigInst.trick(); else PetFx.trick(b, cfg().kind); voice(); } }, "🎪 " + t("petTrick")),
 				el("button", { type: "button", class: "btn btn-ghost small", onclick: openDialog }, "⚙ " + t("petManage"))));
 	}
 	function buildCard() {
@@ -401,5 +445,5 @@
 		if (!invite()) setTimeout(tryAsk, 20000);
 	}, 9000);
 	H.openPet = openDialog;
-	window.Pet = { svg, stats, invite, openDialog, place, KINDS, say, feed, love, show, walk };
+	window.Pet = { svg, stats, invite, openDialog, place, KINDS, say, feed, love, show, walk, get is3d() { return !!inst3d; } };
 })();

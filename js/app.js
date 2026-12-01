@@ -233,12 +233,7 @@
 	});
 
 	/* ---------- bookmarks ---------- */
-	function favicon(url) {
-		const u = new URL(chrome.runtime.getURL("/_favicon/"));
-		u.searchParams.set("pageUrl", url);
-		u.searchParams.set("size", "64");
-		return u.toString();
-	}
+	const favicon = (url) => Compat.favicon(url, 64);
 	function normalizeUrl(raw) {
 		let s = raw.trim();
 		if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s;
@@ -490,69 +485,195 @@
 	$("folderDialog").addEventListener("close", () => (openFolderId = null));
 	$("folderEdit").addEventListener("click", () => openBmDialog(Store.get().items[openFolderId]));
 
-	/* Import from the browser: most-visited sites and bookmarks (asks for permission first). */
+	/* Import sites from browsers: this browser's bookmarks and most-visited sites (asks for permission first),
+	 * the shortcuts on Chrome's, Edge's or Firefox's own new-tab page (a short snippet run there copies them),
+	 * or a bookmarks file that any browser can export. Nothing leaves this computer. */
 	let ibItems = [];
 	const ibPicked = new Set();
+	const { isFirefox: isFx, isEdge } = Compat;
+	const NTP_URL = isFx ? "about:home" : isEdge ? "edge://newtab" : "chrome://new-tab-page";
+	// Runs in the console of the browser's own new-tab page: finds the shortcut tiles (also inside shadow DOM)
+	// and copies them as JSON. It reads only the links on that page.
+	const NTP_SNIPPET = `(() => {
+  const TILE = /most-?visited|top-?sites?|tile|quick-?links?|shortcut|speed-?dial/i;
+  const all = [], seen = new Set();
+  const isTile = (n) => { for (let x = n, i = 0; x && i < 12; i++) { if (TILE.test((x.tagName || "") + " " + (x.id || "") + " " + (typeof x.className === "string" ? x.className : ""))) return true; x = x.parentNode || x.host; } return false; };
+  const walk = (root) => root.querySelectorAll("*").forEach((n) => {
+    if (n.shadowRoot) walk(n.shadowRoot);
+    if (n.tagName === "A" && /^https?:/.test(n.href) && !seen.has(n.href)) {
+      seen.add(n.href);
+      all.push({ title: (n.getAttribute("aria-label") || n.title || n.innerText || "").trim().replace(/\\s+/g, " ").slice(0, 80), url: n.href, tile: isTile(n) });
+    }
+  });
+  walk(document);
+  const tiles = all.filter((x) => x.tile);
+  const sites = (tiles.length ? tiles : all).map(({ title, url }) => ({ title, url }));
+  copy(JSON.stringify({ source: "newtab", sites }));
+  console.log(sites.length + " shortcuts copied. Paste them in Rubi.");
+})();`;
+	const clean = (u) => String(u || "").replace(/\/$/, "");
 	function renderIb() {
 		const q = $("ibFilter").value.trim().toLowerCase();
-		const have = new Set(Store.list("bookmark").map((b) => b.url.replace(/\/$/, "")));
+		const have = new Set(Store.list("bookmark").map((b) => clean(b.url)));
 		const rows = [];
 		let group = null;
+		$("ibFilter").hidden = !ibItems.length;
 		for (const it of ibItems) {
 			if (q && !(it.title + " " + it.url).toLowerCase().includes(q)) continue;
 			if (it.group !== group) {
 				group = it.group;
-				rows.push(el("div", { class: "ib-group" }, it.group));
+				const inGroup = ibItems.filter((x) => x.group === group && !have.has(clean(x.url)));
+				rows.push(el("div", { class: "ib-group" }, el("span", { class: "grow" }, it.group),
+					inGroup.length > 1 ? el("button", { type: "button", class: "link-btn small", onclick: () => { const on = !inGroup.every((x) => ibPicked.has(x.url)); inGroup.forEach((x) => (on ? ibPicked.add(x.url) : ibPicked.delete(x.url))); renderIb(); } }, t("ibAll")) : ""));
 			}
-			const exists = have.has(it.url.replace(/\/$/, ""));
+			const exists = have.has(clean(it.url));
 			rows.push(el("label", { class: "ib-row" + (exists ? " exists" : "") },
-				el("input", { type: "checkbox", disabled: exists, checked: ibPicked.has(it.url), onchange: (e) => { e.target.checked ? ibPicked.add(it.url) : ibPicked.delete(it.url); $("ibCount").textContent = ibPicked.size ? t("nSelected", { n: num(ibPicked.size) }) : ""; } }),
+				el("input", { type: "checkbox", disabled: exists, checked: ibPicked.has(it.url), onchange: (e) => { e.target.checked ? ibPicked.add(it.url) : ibPicked.delete(it.url); ibCount(); } }),
 				el("img", { src: favicon(it.url), alt: "", width: "16", height: "16", loading: "lazy" }),
 				el("span", { class: "ib-t", dir: "auto" }, it.title || it.url),
 				el("span", { class: "ib-u", dir: "ltr" }, it.url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 48))
 			));
 			if (rows.length > 600) break;
 		}
+		$("ibList").hidden = !ibItems.length;
 		$("ibList").replaceChildren(...(rows.length ? rows : [el("p", { class: "muted small" }, t("nothingFound"))]));
+		ibCount();
 	}
-	$("bmImport").addEventListener("click", async () => {
+	function ibCount() {
+		$("ibCount").textContent = ibPicked.size ? t("nSelected", { n: num(ibPicked.size) }) : "";
+		$("ibAdd").disabled = !ibPicked.size;
+	}
+	/** Add found sites to the list; the new-tab shortcuts are picked straight away, since that is what people move. */
+	function ibAddItems(list, pick) {
+		const have = new Set(Store.list("bookmark").map((b) => clean(b.url)));
+		let n = 0;
+		for (const it of list) {
+			if (!it.url || !/^https?:\/\//i.test(it.url)) continue;
+			if (ibItems.some((x) => x.url === it.url && x.group === it.group)) continue;
+			ibItems.push(it);
+			n++;
+			if (pick && !have.has(clean(it.url))) ibPicked.add(it.url);
+		}
+		// keep the groups together, in the order they came
+		const order = [...new Set(ibItems.map((x) => x.group))];
+		ibItems.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+		renderIb();
+		return n;
+	}
+	async function ibFromBrowser() {
 		let ok = false;
-		try {
-			ok = await chrome.permissions.request({ permissions: ["bookmarks", "topSites"] });
-		} catch {}
+		try { ok = await chrome.permissions.request({ permissions: ["bookmarks", "topSites"] }); } catch {}
 		if (!ok) return toast(t("needPermission"));
-		$("bmDialog").close();
-		ibItems = [];
-		ibPicked.clear();
+		const list = [];
 		try {
-			for (const s of await chrome.topSites.get()) ibItems.push({ group: t("mostVisited"), title: s.title, url: s.url });
+			// Firefox can also give the sites pinned on its own new-tab page
+			const top = isFx ? await browser.topSites.get({ includePinned: true, includeSearchShortcuts: false, limit: 40 }) : await chrome.topSites.get();
+			for (const s of top) list.push({ group: t(isFx ? "ntpShortcuts" : "mostVisited"), title: s.title, url: s.url, folder: "" });
 		} catch {}
 		try {
-			const walk = (nodes, path) => {
+			const walk = (nodes, path, top) => {
 				for (const n of nodes) {
-					if (n.url && /^https?:/.test(n.url)) ibItems.push({ group: path || t("browserBookmarks"), title: n.title, url: n.url });
-					if (n.children) walk(n.children, n.title && n.parentId && n.parentId !== "0" ? (path ? path + " / " : "") + n.title : path);
+					if (n.url && /^https?:/.test(n.url)) list.push({ group: path || t("browserBookmarks"), title: n.title, url: n.url, folder: top ? "" : path.split(" / ").pop() });
+					// the bookmarks bar / toolbar keeps its sites at the top level; other folders become Rubi folders
+					if (n.children) {
+						const bar = n.folderType === "bookmarks-bar" || n.id === "1" || n.id === "toolbar_____";
+						const named = n.title && n.parentId && n.parentId !== "0" && n.parentId !== "root________";
+						walk(n.children, named ? (path ? path + " / " : "") + n.title : path, bar || (!named && top));
+					}
 				}
 			};
-			walk(await chrome.bookmarks.getTree(), "");
+			walk(await chrome.bookmarks.getTree(), "", true);
 		} catch {}
+		if (!ibAddItems(list, false)) toast(t("nothingFound"));
+	}
+	/** Sites from a pasted snippet result, a JSON list, a bookmarks HTML file, or plain links. */
+	function ibParse(text, group) {
+		text = String(text || "").trim();
+		if (!text) return [];
+		if (/^[[{]/.test(text)) {
+			try {
+				const j = JSON.parse(text);
+				const arr = Array.isArray(j) ? j : j.sites || j.shortcuts || j.topSites || j.links || [];
+				return arr.map((x) => (typeof x === "string" ? { url: x } : x)).filter((x) => x && x.url).map((x) => ({ group, title: String(x.title || x.name || x.label || ""), url: String(x.url), folder: "" }));
+			} catch {}
+		}
+		if (/<a\s[^>]*href/i.test(text)) {
+			const doc = new DOMParser().parseFromString(text, "text/html");
+			return [...doc.querySelectorAll("a[href]")].map((a) => {
+				// the folder is the nearest <DL> whose heading is not the toolbar
+				const names = [];
+				for (let x = a.parentElement; x; x = x.parentElement) {
+					if (x.tagName !== "DL") continue;
+					const h = x.previousElementSibling;
+					if (h && h.tagName === "H3" && !h.hasAttribute("personal_toolbar_folder")) names.unshift(h.textContent.trim());
+				}
+				return { group: names.length ? group + " / " + names.join(" / ") : group, title: a.textContent.trim(), url: a.getAttribute("href"), folder: names.pop() || "" };
+			});
+		}
+		return (text.match(/https?:\/\/[^\s"'<>]+/g) || []).map((url) => ({ group, title: "", url, folder: "" }));
+	}
+	function openIb() {
+		ibItems = [];
+		ibPicked.clear();
 		$("ibFilter").value = "";
-		$("ibCount").textContent = "";
+		$("ibNtp").hidden = true;
+		$("ibNtpPaste").value = "";
+		document.querySelectorAll(".ib-chip").forEach((c) => c.classList.remove("on"));
 		renderIb();
 		$("importBmDialog").showModal();
+		// if the permission was given before, show this browser's sites straight away
+		chrome.permissions?.contains?.({ permissions: ["bookmarks", "topSites"] }).then((has) => { if (has && !ibItems.length) { $("importBmDialog").querySelector('[data-src="browser"]').classList.add("on"); ibFromBrowser(); } }).catch(() => {});
+	}
+	H.openBrowserImport = openIb;
+	$("ibNtpCode").value = NTP_SNIPPET;
+	$("ibNtpUrl").textContent = NTP_URL;
+	const copyBtn = (id, text) => $(id).addEventListener("click", async () => {
+		try { await navigator.clipboard.writeText(text()); } catch { return; }
+		const b = $(id), was = b.textContent;
+		b.textContent = t("copied");
+		setTimeout(() => (b.textContent = was), 1800);
 	});
+	copyBtn("ibNtpCopy", () => NTP_SNIPPET);
+	copyBtn("ibNtpUrlCopy", () => NTP_URL);
+	document.querySelectorAll(".ib-chip").forEach((c) => c.addEventListener("click", (e) => {
+		const src = c.dataset.src;
+		if (src === "file" && e.target.tagName === "INPUT") return;
+		document.querySelectorAll(".ib-chip").forEach((x) => x.classList.toggle("on", x === c));
+		$("ibNtp").hidden = src !== "ntp";
+		if (src === "browser") ibFromBrowser();
+		if (src === "ntp") $("ibNtpPaste").focus();
+	}));
+	$("ibNtpPaste").addEventListener("input", () => {
+		const found = ibParse($("ibNtpPaste").value, t("ntpShortcuts"));
+		if (!found.length) return;
+		const n = ibAddItems(found, true);
+		$("ibNtpPaste").value = "";
+		$("ibNtp").hidden = true;
+		toast(t("ibFound", { n: num(n || found.length) }));
+	});
+	$("ibFile").addEventListener("change", async (e) => {
+		const f = e.target.files[0];
+		e.target.value = "";
+		if (!f) return;
+		const found = ibParse(await f.text(), t("bookmarksFile"));
+		if (!found.length) return toast(t("ibNoneInFile"));
+		ibAddItems(found, false);
+		toast(t("ibFound", { n: num(found.length) }));
+	});
+	$("bmImport").addEventListener("click", () => { $("bmDialog").close(); openIb(); });
+	$("browsersBtn").addEventListener("click", () => { $("settingsDialog").close(); openIb(); });
 	$("ibFilter").addEventListener("input", renderIb);
 	$("importBmDialog").addEventListener("close", () => {
 		if ($("importBmDialog").returnValue !== "add") return;
 		const picked = ibItems.filter((it, i, a) => ibPicked.has(it.url) && a.findIndex((x) => x.url === it.url) === i);
 		const folderIds = {};
+		let order = Math.max(0, ...topItems().map((x) => x.order ?? 0)) + 1;
 		picked.forEach((it) => {
 			let folder = "";
-			if (it.group !== t("mostVisited") && it.group !== t("browserBookmarks")) {
-				const name = it.group.split(" / ").pop();
-				folder = folderIds[name] ||= (folders().find((f) => f.title === name) || Store.add("folder", { title: name, emoji: "📁" })).id;
-			}
-			Store.add("bookmark", { title: (it.title || new URL(it.url).hostname).slice(0, 60), url: it.url, folder });
+			if (it.folder) folder = folderIds[it.folder] ||= (folders().find((f) => f.title === it.folder) || Store.add("folder", { title: it.folder.slice(0, 40), emoji: "📁" })).id;
+			let title = it.title;
+			try { title ||= new URL(it.url).hostname.replace(/^www\./, ""); } catch {}
+			Store.add("bookmark", { title: (title || it.url).slice(0, 60), url: it.url, folder, ...(folder ? {} : { order: order++ }) });
 		});
 		if (picked.length) toast(t("addedN", { n: num(picked.length) }));
 	});
