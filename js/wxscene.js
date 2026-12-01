@@ -211,6 +211,7 @@
 	}
 	function try_(kind) {
 		preview = kind;
+		H.bump("wxTry");
 		clearTimeout(try_.t);
 		apply();
 		try_.t = setTimeout(() => { preview = null; apply(); refreshCard(); }, 12000);

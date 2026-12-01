@@ -780,7 +780,7 @@
 	$("stocksInput").addEventListener("change", (e) => Store.setSetting("stocks", e.target.value.trim()));
 	$("exportBtn").addEventListener("click", () => {
 		const blob = new Blob([JSON.stringify(Store.get(), null, 2)], { type: "application/json" });
-		const a = el("a", { href: URL.createObjectURL(blob), download: `kamyar-backup-${new Date().toISOString().slice(0, 10)}.json` });
+		const a = el("a", { href: URL.createObjectURL(blob), download: `rubi-backup-${new Date().toISOString().slice(0, 10)}.json` });
 		a.click();
 		setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 	});

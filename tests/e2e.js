@@ -529,6 +529,14 @@ function i18nParity() {
 	check("the composer plays a dastgah from the keyboard (quarter tones included), records, keeps and saves a WAV", cmp.every(Boolean), cmp);
 	await page.evaluate(() => { Fx.clear(); document.querySelectorAll(".care-card").forEach((c) => c.remove()); H.showView("home"); });
 
+	const bk = await page.evaluate(() => {
+		// a backup from an old computer, restored on a new one that already has a day of its own
+		const old = { items: { c1: { id: "c1", type: "capsule", text: "Dear future me", openAt: "2030-01-01", updatedAt: 10 } }, settings: { updatedAt: 10, _t: { badges: 10, funStats: 10, tunes: 10, pet: 10 }, badges: { a: 5, b: 6 }, funStats: { gamesPlayed: 40, lastVisit: "2026-01-01" }, tunes: [{ id: "t" }], pet: { on: true, kind: "fox" } } };
+		const fresh = { items: {}, settings: { updatedAt: 99, _t: { badges: 99, funStats: 99 }, badges: { a: 50, z: 90 }, funStats: { gamesPlayed: 1, lastVisit: "2026-12-01" } } };
+		const m = Store.merge(fresh, old), st = m.settings;
+		return [!!m.items.c1, st.badges.a === 5 && st.badges.b === 6 && st.badges.z === 90, st.funStats.gamesPlayed === 40 && st.funStats.lastVisit === "2026-12-01", st.tunes.length === 1 && st.pet.kind === "fox"];
+	});
+	check("restoring a backup on a new computer keeps letters, pet, tunes, every badge and the larger counts", bk.every(Boolean), bk);
 	check("no page errors", errors.length === 0, errors);
 	await ctx.close();
 	console.log(`\n${passed} passed, ${failed} failed`);

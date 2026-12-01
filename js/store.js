@@ -46,6 +46,28 @@
 	/* Settings merge key by key, so a change made on one device never wipes out a different change made on
 	 * another (for example the first settings of a new install against the copy in Drive). Each key's time is
 	 * kept in settings._t; older copies without it count every key at their settings.updatedAt. */
+	const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+	const GROWS = {
+		// earned badges: every badge from either copy, with the earlier date
+		badges: (x, y) => {
+			x = obj(x); y = obj(y);
+			const out = { ...x };
+			for (const [id, at] of Object.entries(y)) out[id] = id in out ? Math.min(out[id], at) : at;
+			return out;
+		},
+		// fun counters (games played, best scores, days…): the larger value; days like "2026-11-28": the later one
+		funStats: (x, y) => {
+			x = obj(x); y = obj(y);
+			const out = { ...x };
+			for (const [k, v] of Object.entries(y)) {
+				const o = out[k];
+				if (o == null) out[k] = v;
+				else if (typeof v === "number" && typeof o === "number") out[k] = Math.max(o, v);
+				else if (typeof v === "string" && typeof o === "string") out[k] = v > o ? v : o;
+			}
+			return out;
+		},
+	};
 	const keyTime = (st, k) => (st._t && typeof st._t[k] === "number" ? st._t[k] : k in st ? st.updatedAt || 0 : -1);
 	function mergeSettings(a, b) {
 		const out = { _t: {} };
@@ -56,6 +78,8 @@
 			const ta = keyTime(a, k), tb = keyTime(b, k);
 			const src = tb > ta ? b : a;
 			if (k in src) out[k] = src[k];
+			// Progress only grows: a new install must never wipe the badges or the counts from a backup.
+			if (GROWS[k] && k in a && k in b) out[k] = GROWS[k](a[k], b[k]);
 			out._t[k] = Math.max(ta, tb, 0);
 		}
 		out.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);

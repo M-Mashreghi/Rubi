@@ -656,3 +656,17 @@ html.cele-newyear { --accent: #d97706 !important; }
 .cmp-rec.on { background: #e5484d; border-color: #e5484d; color: #fff; animation: cmp-blink 1s steps(2) infinite; }
 @keyframes cmp-blink { 50% { opacity: .7; } }
 @media (max-width: 720px) { .cmp-key { width: 40px; height: 54px; } .cmp-board.santour .cmp-key { width: 38px; } .cmp-row:nth-child(2) { padding-inline-start: 12px; } .cmp-row:nth-child(3) { padding-inline-start: 26px; } }
+
+/* ---------- what's new ---------- */
+.wn-dlg { width: min(560px, calc(100vw - 24px)); }
+.wn-head { display: flex; gap: 14px; align-items: center; }
+.wn-head h3 { margin: 0 0 2px; }
+.wn-gift { font-size: 44px; animation: wn-bob 1.6s ease-in-out infinite; }
+@keyframes wn-bob { 50% { transform: translateY(-5px) rotate(-6deg); } }
+.wn-list { display: flex; flex-direction: column; gap: 12px; max-height: min(60vh, 520px); overflow: auto; }
+.wn-list h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.wn-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wn-list li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); line-height: 1.7; }
+.wn-ic { font-size: 22px; flex: none; }
+.fun-card.flash { animation: flash 1.2s ease-out; }
+.wn-list:focus-visible { outline: none; }

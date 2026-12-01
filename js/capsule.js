@@ -76,7 +76,7 @@
 	/* ---------- opening ---------- */
 	function read(c, celebrate) {
 		const d = dialog();
-		if (celebrate && !c.opened) Store.update(c.id, { opened: true, openedAt: Date.now() });
+		if (celebrate && !c.opened) { Store.update(c.id, { opened: true, openedAt: Date.now() }); H.bump("capOpened"); }
 		const ago = Math.max(1, Math.round((Date.now() - (c.writtenAt || Date.now())) / DAY));
 		const env = envelope(celebrate ? "opening" : "open");
 		const paper = el("div", { class: "cap-letter" + (celebrate ? " rise" : "") },

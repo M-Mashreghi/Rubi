@@ -84,7 +84,7 @@
 	}
 	async function setOn(on) {
 		put({ on });
-		if (on) { const ok = await start(); if (!ok) put({ on: false }); }
+		if (on) { const ok = await start(); if (!ok) put({ on: false }); else H.bump("camOn"); }
 		else stop();
 		sync();
 	}

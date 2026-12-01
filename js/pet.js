@@ -198,6 +198,7 @@
 		const c = cfg();
 		const fresh = Date.now() - (c.fed || 0) > 2 * HOUR;
 		save({ fed: Date.now(), treats: (c.treats || 0) + (fresh ? 1 : 0) });
+		if (fresh) H.bump("petFeeds");
 		hop();
 		voice("munch");
 		if (fresh) setTimeout(() => voice(), 800);

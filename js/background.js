@@ -433,7 +433,7 @@ const ensureKamyarAlarms = () => {
 };
 chrome.runtime.onInstalled.addListener((d) => {
 	ensureKamyarAlarms();
-	if (d.reason === "update") chrome.storage.local.set({ kamyar_whatsnew: chrome.runtime.getManifest().version, kamyar_update: null });
+	if (d.reason === "update" && d.previousVersion !== chrome.runtime.getManifest().version) chrome.storage.local.set({ kamyar_whatsnew: { v: chrome.runtime.getManifest().version, from: d.previousVersion || "" }, kamyar_update: null });
 	chrome.storage.local.get("kamyar_reopen").then((r) => { if (r.kamyar_reopen) { chrome.storage.local.remove("kamyar_reopen"); chrome.tabs.create({}); } });
 });
 chrome.runtime.onStartup.addListener(ensureKamyarAlarms);

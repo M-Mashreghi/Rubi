@@ -1,0 +1,73 @@
+/* "What's new": after Rubi updates itself, a small window shows what came in each version since the last one
+ * the person had, with buttons to try the new things. It can be opened again from Settings › About.
+ * The notes ship with Rubi, so nothing is fetched. */
+(function () {
+	"use strict";
+	const { $, el } = H;
+	const vnum = (v) => (I18n.lang === "fa" ? v.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]) : v);
+	// [version, [[icon, fa, en, fr, de, action?]...]]  action: "fun:<card>" or "set:<section>"
+	const NOTES = [
+		["5.0.0", [
+			["📷", "تنظیمات کامل دوربین در تنظیمات › پس‌زمینه: پیش‌نمایش زنده، انتخاب دوربین، کیفیت ۱۰۸۰، محو کردن، روشنایی و بزرگ‌نمایی", "Full camera settings in Settings › Background: live preview, camera choice, 1080p, blur, brightness and zoom", "Réglages caméra complets dans Réglages › Fond : aperçu en direct, choix de caméra, 1080p, flou, luminosité et zoom", "Volle Kamera-Einstellungen unter Einstellungen › Hintergrund: Live-Vorschau, Kamerawahl, 1080p, Unschärfe, Helligkeit und Zoom", "set:background"],
+			["🖥️", "روبی روی هر مانیتوری درست دیده می‌شود: روی صفحه‌های 2K، 4K و عریض خودش بزرگ می‌شود و «اندازه‌ی صفحه» را هم می‌توانی خودت انتخاب کنی", "Rubi fits every monitor: it grows by itself on 2K, 4K and ultrawide screens, and you can pick a page size yourself", "Rubi s’adapte à tous les écrans : il s’agrandit seul sur les écrans 2K, 4K et ultra-larges, et vous pouvez choisir la taille", "Rubi passt auf jeden Monitor: Auf 2K-, 4K- und Ultrawide-Bildschirmen wächst es mit, und du kannst die Seitengröße selbst wählen", "set:theme"],
+			["💾", "پشتیبان امن‌تر: بازگردانی روی کامپیوتر تازه دیگر هیچ نشان یا آماری را پاک نمی‌کند", "Safer backups: restoring on a new computer never wipes a badge or a count again", "Sauvegardes plus sûres : une restauration sur un nouvel ordinateur n’efface plus aucun badge ni compteur", "Sicherere Backups: Eine Wiederherstellung auf einem neuen Computer löscht keine Abzeichen oder Zähler mehr", "set:data"],
+			["🎁", "همین پنجره: بعد از هر به‌روزرسانی می‌بینی چه چیزهایی تازه است", "This window: after every update you see what's new", "Cette fenêtre : après chaque mise à jour, vous voyez les nouveautés", "Dieses Fenster: Nach jedem Update siehst du, was neu ist"],
+		]],
+		["4.7.0", [
+			["🌦️", "آب‌وهوای زنده پشت صفحه: باران، برف، طوفان، مه و شب پرستاره با ماه واقعی", "Live weather behind the page: rain, snow, storm, fog and a starry night with the real moon", "Météo vivante derrière la page : pluie, neige, orage, brouillard et nuit étoilée avec la vraie lune", "Live-Wetter hinter der Seite: Regen, Schnee, Gewitter, Nebel und Sternennacht mit dem echten Mond", "fun:wxscene"],
+			["🎼", "آهنگ‌ساز کوچک: سنتور، پیانو و نی با کیبورد در دستگاه‌های ایرانی", "Little composer: santour, piano and ney from the keyboard in the Persian dastgahs", "Petit compositeur : santour, piano et ney au clavier dans les dastgahs persans", "Kleiner Komponist: Santur, Klavier und Ney mit der Tastatur in den persischen Dastgahs", "fun:composer"],
+		]],
+		["4.6.0", [
+			["💌", "کپسول زمان: نامه به خودِ آینده که تا روزش مهر و موم می‌ماند", "Time capsule: letters to your future self, sealed until their day", "Capsule temporelle : des lettres à votre futur vous, scellées jusqu’à leur jour", "Zeitkapsel: Briefe an dein zukünftiges Ich, versiegelt bis zu ihrem Tag", "fun:capsule"],
+			["🔮", "فال تاروت، فال قهوه از عکس فنجان و توپ جادویی", "Tarot, a coffee-cup reading from a photo, and a magic ball", "Tarot, lecture du marc de café en photo et boule magique", "Tarot, Kaffeesatzlesen per Foto und eine Zauberkugel", "fun:fortune"],
+			["🧘", "تمرین تنفس با دایره‌ی متحرک و صدای ملایم", "A breathing exercise with a moving circle and a soft sound", "Un exercice de respiration avec un cercle animé et un son doux", "Eine Atemübung mit wanderndem Kreis und sanftem Klang", "fun:breathe"],
+		]],
+		["4.5.0", [
+			["🔭", "آسمان شب، برج و طالع روزانه، تغییر صدا و پس‌زمینه‌ی زنده با دوربین", "Night sky, daily horoscope, a voice changer and a live camera background", "Ciel nocturne, horoscope du jour, changeur de voix et fond caméra en direct", "Nachthimmel, Tageshoroskop, Stimmverzerrer und Live-Kamera-Hintergrund", "fun:sky"],
+		]],
+		["4.4.0", [
+			["🎮", "بازی‌های استراحت ۲۰۴۸ و مار، و حیوان خانگی با هشت حیوان", "Break games 2048 and Snake, and a virtual pet with eight animals", "Jeux de pause 2048 et Snake, et un animal virtuel parmi huit", "Pausenspiele 2048 und Snake und ein virtuelles Haustier mit acht Tieren", "fun:games"],
+		]],
+		["4.3.0", [
+			["🎈", "صفحه‌ی سرگرمی: امروز در تاریخ، جشن‌ها، ضرب‌المثل روز و نشان‌ها", "The Fun page: today in history, celebrations, saying of the day and badges", "La page Loisirs : ce jour dans l’histoire, fêtes, proverbe du jour et badges", "Die Spaß-Seite: Heute in der Geschichte, Feste, Spruch des Tages und Abzeichen", "fun:history"],
+		]],
+	];
+	const L = { fa: 1, en: 2, fr: 3, de: 4 };
+	const cmp = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+	const VER = globalThis.chrome?.runtime?.getManifest ? chrome.runtime.getManifest().version : "";
+
+	function go(action, dlg) {
+		if (!action) return;
+		dlg.close();
+		const [kind, id] = action.split(":");
+		if (kind === "set") return H.settingsSection(id);
+		document.querySelector('.rail-btn[data-go="fun"]')?.click();
+		setTimeout(() => { const c = document.getElementById("fun-" + id); if (c) { c.scrollIntoView({ block: "center", behavior: "smooth" }); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1600); } }, 300);
+	}
+	/** Show the notes after `from` up to `to` (or all of them). */
+	function show(from, to = VER, all = false) {
+		const li = L[I18n.lang] || 2;
+		const list = NOTES.filter(([v]) => (all || !from || cmp(v, from) > 0) && cmp(v, to) <= 0).slice(0, all ? 99 : 3);
+		if (!list.length) return false;
+		let dlg = $("whatsNewDialog");
+		if (!dlg) { dlg = el("dialog", { id: "whatsNewDialog", class: "dialog wn-dlg" }); document.body.append(dlg); }
+		dlg.replaceChildren(el("div", { class: "dialog-body" },
+			el("div", { class: "wn-head" }, el("div", { class: "wn-gift", "aria-hidden": "true" }, "🎁"),
+				el("div", { class: "grow" }, el("h3", {}, all ? t("wnAllTitle") : t("wnTitle", { v: vnum(to) })), el("small", { class: "muted" }, t("wnSub")))),
+			el("div", { class: "wn-list" }, ...list.map(([v, items]) => el("section", {},
+				el("h4", {}, t("updVersion", { v: vnum(v) })),
+				el("ul", {}, ...items.map((it) => el("li", {}, el("span", { class: "wn-ic" }, it[0]), el("span", { class: "grow" }, it[li]),
+					it[5] ? el("button", { type: "button", class: "btn btn-ghost small", onclick: () => go(it[5], dlg) }, t("wnTry")) : ""))))))),
+			el("div", { class: "dialog-actions" },
+				all ? el("span") : el("button", { type: "button", class: "link-btn", onclick: () => show(null, VER, true) }, t("wnAll")),
+				el("span", { class: "grow" }),
+				el("button", { type: "button", class: "btn", autofocus: true, onclick: () => dlg.close() }, t("wnOk"))));
+		if (!dlg.open) dlg.showModal();
+		if (!all) setTimeout(() => { const r = dlg.querySelector(".wn-gift")?.getBoundingClientRect(); if (r && window.Fx) Fx.confetti({ x: r.left + r.width / 2, y: r.top + r.height / 2, count: 60, power: 380, colors: "party" }); }, 250);
+		return true;
+	}
+	// Settings › About: a button next to "Check for a new version"
+	const chk = $("updCheck");
+	if (chk) chk.after(el("button", { type: "button", class: "btn btn-ghost small", "data-i18n": "updWhatsNew", onclick: () => { $("settingsDialog").close(); show(null, VER, true); } }, t("updWhatsNew")));
+	window.WhatsNew = { show, NOTES, cmp };
+})();

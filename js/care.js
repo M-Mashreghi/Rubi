@@ -192,7 +192,9 @@
 			// After an update, say so once.
 			if (s.kamyar_whatsnew) {
 				chrome.storage.local.remove("kamyar_whatsnew");
-				toast(t("updDone", { v: s.kamyar_whatsnew }), { label: t("updWhatsNew"), run: () => window.open("https://github.com/M-Mashreghi/Rubi/releases", "_blank", "noopener") });
+				const w = typeof s.kamyar_whatsnew === "string" ? { v: s.kamyar_whatsnew, from: "" } : s.kamyar_whatsnew;
+				// a moment after the page settles, so it doesn't fight the morning brief
+				setTimeout(() => { if (!(window.WhatsNew && WhatsNew.show(w.from, w.v))) toast(t("updDone", { v: w.v })); }, 1200);
 			}
 		} else drawUpdate(null);
 		draw();
