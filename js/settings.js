@@ -187,12 +187,23 @@
 				el("span", { class: "circle", style: `background:${hex}` }, acc === hex ? "✓" : ""), el("small", {}, t("c_" + name)))));
 		const font = setting("font", "vazir");
 		const ai = $("accentInput"); if (ai && /^#[0-9a-f]{6}$/.test(acc)) ai.value = acc;
-		if (!$("fontSelect").options.length) $("fontSelect").replaceChildren(...Themes.FONT_LIST.map(([id, , name]) => el("option", { value: id }, name)));
+		const fontLabel = (id, name) => ({ system: t("fontSystem"), serif: t("fontSerif"), mono: t("fontMono") })[id] || name;
+		if (!$("fontSelect").options.length) $("fontSelect").replaceChildren(...Themes.FONT_LIST.map(([id, , name]) => el("option", { value: id }, fontLabel(id, name))));
 		$("fontSelect").value = font;
 		$("fontGrid").replaceChildren(...Themes.FONT_LIST.map(([id, fam, name]) =>
 			el("button", { type: "button", class: "font-card" + (font === id ? " on" : ""), "aria-pressed": String(font === id), "data-font": id, onclick: () => { $("fontSelect").value = id; $("fontSelect").dispatchEvent(new Event("change")); } },
-				el("span", { class: "fc-sample", style: `font-family:${fam}`, dir: LATIN.has(id) ? "ltr" : null }, LATIN.has(id) ? SAMPLE[id] || "Rubi · Aa Bb 123" : t("fontSample")), el("small", {}, name))));
+				el("span", { class: "fc-sample", style: `font-family:${fam}`, dir: LATIN.has(id) ? "ltr" : null }, LATIN.has(id) ? SAMPLE[id] || "Rubi · Aa Bb 123" : t("fontSample")), el("small", {}, fontLabel(id, name)))));
 	}
+
+	/* ---------- page size (this screen only) ---------- */
+	function renderScale() {
+		const cur = UiScale.get();
+		const opts = ["auto", "0.8", "0.9", "1", "1.1", "1.25", "1.5", "1.75", "2"];
+		const pct = (v) => H.num(Math.round(parseFloat(v) * 100)) + (I18n.lang === "fa" ? "٪" : "%");
+		$("scaleRow").replaceChildren(...opts.map((v) => el("button", { type: "button", class: "chip-s scale-chip" + (cur === v ? " on" : ""), onclick: () => { UiScale.set(v); renderScale(); } },
+			v === "auto" ? t("uiScaleAuto", { n: pct(UiScale.auto()) }) : pct(v))));
+	}
+	addEventListener("rubi-scale", () => $("settingsDialog").open && renderScale());
 
 	/* ---------- video background ---------- */
 	let videoUrl = null;
@@ -256,6 +267,7 @@
 	function renderAll() {
 		renderProfile();
 		renderTheme();
+		renderScale();
 		renderVideo();
 		renderCats();
 		$("aboutVer").textContent = chrome.runtime.getManifest().version;

@@ -106,6 +106,7 @@
 
 	/* ---------- football (TheSportsDB public API) ---------- */
 	const SDB = "https://www.thesportsdb.com/api/v1/json/123/";
+	const FB_FA = { Persepolis: "پرسپولیس", Esteghlal: "استقلال", Iran: "تیم ملی ایران", Sepahan: "سپاهان", Tractor: "تراکتور", "Real Madrid": "رئال مادرید" };
 	const FB_SUGGEST = ["Persepolis", "Esteghlal", "Iran", "Sepahan", "Tractor", "Real Madrid", "Barcelona", "Manchester City", "Liverpool", "Bayern Munich"];
 	const teams = () => setting("fbTeams", []) || [];
 	const FB_TTL = 30 * 60 * 1000;
@@ -147,7 +148,7 @@
 		if (!H.widgetOn("football")) return;
 		const list = teams();
 		if (!list.length) {
-			$("fbList").replaceChildren(el("p", { class: "muted small" }, t("fbEmpty")), el("div", { class: "fb-suggest" }, ...FB_SUGGEST.slice(0, 6).map((n) => el("button", { type: "button", class: "chip", onclick: () => { $("fbInput").value = n; $("fbForm").requestSubmit(); } }, n))));
+			$("fbList").replaceChildren(el("p", { class: "muted small" }, t("fbEmpty")), el("div", { class: "fb-suggest" }, ...FB_SUGGEST.slice(0, 6).map((n) => el("button", { type: "button", class: "chip", onclick: () => { $("fbInput").value = n; $("fbForm").requestSubmit(); } }, (I18n.lang === "fa" && FB_FA[n]) || n))));
 			return;
 		}
 		$("fbList").replaceChildren(...list.map((tm) => el("div", { class: "fb-card", "data-id": tm.id },

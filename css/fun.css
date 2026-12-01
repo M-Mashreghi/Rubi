@@ -447,11 +447,28 @@ html.cele-newyear { --accent: #d97706 !important; }
 .vc-ic { font-size: 22px; }
 
 /* ---------- camera background ---------- */
-.cam-bg { filter: var(--cam-filter, none) brightness(calc(1 - var(--wall-dim, .35))); transform: scale(1.06); }
-.cam-bg.mirror { transform: scale(1.06) scaleX(-1); }
-.cam-ctl { display: flex; flex-direction: column; gap: 8px; }
-.cam-ctl.off .cam-opts { opacity: 0.55; }
-.cam-opts select { width: auto !important; padding: 4px 8px !important; }
+.cam-bg { filter: var(--cam-filter, none) brightness(calc(1 - var(--wall-dim, .35))); transform: scale(var(--cam-zoom, 1.06)); }
+.cam-bg.mirror { transform: scale(var(--cam-zoom, 1.06)) scaleX(-1); }
+.cam-ctl { display: flex; flex-direction: column; gap: 10px; }
+.cam-ctl.off .cam-opts { opacity: 0.6; }
+.cam-opts { display: flex; flex-direction: column; gap: 8px; }
+.cam-ctl.full .cam-opts { display: grid; grid-template-columns: 220px 1fr; gap: 12px 16px; align-items: start; }
+.cam-ctl.full .cam-wide { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.cam-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cam-side select { width: 100%; }
+.cam-preview { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(45deg, var(--surface-2) 0 10px, var(--surface) 10px 20px); border: 1px solid var(--border); display: grid; place-items: center; }
+.cam-preview video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--cam-filter, none); display: none; }
+.cam-preview video.mirror { transform: scaleX(-1); }
+.cam-preview.live video { display: block; }
+.cam-preview.live .cam-off-note { display: none; }
+.cam-off-note { padding: 8px; text-align: center; }
+.cam-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.cam-look { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font: inherit; }
+.cam-look small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.cam-look.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.cam-sw { width: 100%; height: 30px; border-radius: 6px; background: linear-gradient(135deg, #f4b183, #8fbbe8 45%, #3e7d4f 70%, #f6e27a); }
+.cam-set.set-card { display: block; }
+@media (max-width: 640px) { .cam-ctl.full .cam-opts { grid-template-columns: 1fr; } }
 .fun-cam { display: flex; flex-direction: column; gap: 10px; }
 
 /* ---------- time capsule ---------- */
