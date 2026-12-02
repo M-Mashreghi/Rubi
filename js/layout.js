@@ -33,7 +33,7 @@
 		const panel = document.querySelector(".side-panel");
 		const home = document.querySelector(".col-c");
 		if (v === "plan" && panel.parentNode !== $("planSide")) $("planSide").append(panel);
-		else if (v !== "plan" && panel.parentNode !== home) home.append(panel);
+		else if (v !== "plan" && panel.parentNode !== home) home.prepend(panel);
 		if (v === "plan") Plan.show();
 		if (v === "apps" && window.Services) Services.render();
 		if (v === "apps") Services.render();

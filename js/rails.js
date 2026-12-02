@@ -1,5 +1,6 @@
 /* The two side bars can fold away: folded, the main bar shows only Rubi's logo and the second bar only your
- * profile picture; a click on either opens the bar again. Kept per computer, since it depends on the screen.
+ * profile picture; a click on either opens the bar again. Fold by dragging a bar toward its edge, or with the
+ * small grip that shows on its inner edge on hover. Kept per computer, since it depends on the screen.
  * Also the mask for tasks, notes and read-later: the eye button blurs a list, with no text over it, so nobody
  * looking at your screen reads it; the same button shows it again. Also kept per computer. */
 (function () {
@@ -24,7 +25,49 @@
 		window.dispatchEvent(new Event("resize"));
 	}
 	function setFold(which, v) { fold = { ...fold, [which]: v }; put("rubi_rails", fold); applyFold(); }
-	document.querySelectorAll(".rail-fold").forEach((b) => b.addEventListener("click", () => setFold(b.dataset.fold, true)));
+	document.querySelectorAll(".rail-grip").forEach((b) => b.addEventListener("click", () => setFold(b.dataset.fold, true)));
+
+	/* Drag a bar toward its screen edge to fold it; drag a folded one back in (or click it) to open it.
+	 * A drag that moved the bar swallows the click that follows, so no button fires by accident. */
+	function draggable(bar, which) {
+		if (!bar) return;
+		let start = null, dx = 0, moved = false, swallow = false;
+		const outward = () => (bar.getBoundingClientRect().left + bar.offsetWidth / 2 < innerWidth / 2 ? -1 : 1);
+		bar.addEventListener("pointerdown", (e) => {
+			if (e.button !== 0 || e.target.closest("input, textarea, select")) return;
+			start = { x: e.clientX, y: e.clientY, dir: outward(), id: e.pointerId };
+			dx = 0; moved = false;
+		});
+		bar.addEventListener("pointermove", (e) => {
+			if (!start || e.pointerId !== start.id) return;
+			const d = e.clientX - start.x;
+			if (!moved && (Math.abs(d) < 8 || Math.abs(d) < Math.abs(e.clientY - start.y))) return;
+			if (!moved) { moved = true; try { bar.setPointerCapture(e.pointerId); } catch {} bar.classList.add("dragging"); }
+			// folded: only inward; open: only outward, with a little give the other way
+			const toward = d * start.dir;
+			dx = fold[which] ? Math.min(0, toward) : Math.max(-10, toward);
+			bar.style.translate = `${dx * start.dir}px 0`;
+			bar.style.opacity = fold[which] ? "" : String(Math.max(0.35, 1 - dx / 160));
+		});
+		const end = () => {
+			if (!start) return;
+			const wasFolded = fold[which];
+			start = null;
+			if (!moved) return;
+			swallow = true; setTimeout(() => (swallow = false), 0);
+			bar.classList.remove("dragging");
+			bar.classList.add("snap");
+			bar.style.translate = ""; bar.style.opacity = "";
+			setTimeout(() => bar.classList.remove("snap"), 220);
+			if (!wasFolded && dx > 40) setFold(which, true);
+			else if (wasFolded && dx < -24) setFold(which, false);
+		};
+		bar.addEventListener("pointerup", end);
+		bar.addEventListener("pointercancel", end);
+		bar.addEventListener("click", (e) => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
+	}
+	draggable(main, "main");
+	draggable(side, "side");
 	const logo = main?.querySelector(".rail-logo");
 	logo?.addEventListener("click", () => fold.main && setFold("main", false));
 	logo?.addEventListener("keydown", (e) => { if (fold.main && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setFold("main", false); } });

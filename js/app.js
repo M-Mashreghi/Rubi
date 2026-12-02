@@ -19,7 +19,7 @@
 		const v = Store.get().settings[k];
 		return v === undefined ? def : v;
 	};
-	const WIDGETS = ["calendar", "weather", "rates", "prayer", "daily", "tools", "habits", "expenses", "sounds", "alerts", "snippets", "pomodoro", "focusStats", "care", "goals", "journal", "worldclock", "football", "trip"];
+	const WIDGETS = ["calendar", "weather", "rates", "prayer", "daily", "tools", "habits", "expenses", "sounds", "alerts", "snippets", "pomodoro", "focusStats", "care", "goals", "journal", "worldclock", "football", "trip", "history"];
 	const widgetOn = (w) => (setting("widgets", {}) || {})[w] !== false;
 
 	/* ---------- shared helpers for the widget scripts ---------- */
@@ -859,7 +859,7 @@
 		if (wb && wb !== Themes.activeWall() && Store.settingTime("wallBuiltin") > localAt) Themes.useWall(wb).catch(() => {});
 	});
 	$("langSelect").replaceChildren(...I18n.langs.map((l) => el("option", { value: l }, I18n.names[l])));
-	const widgetLabel = { calendar: "wCalendar", weather: "wWeather", rates: "wRates", prayer: "wPrayer", pomodoro: "wPomodoro", tools: "wTools", daily: "wDaily", habits: "wHabits", expenses: "wExpenses", sounds: "wSounds", alerts: "wAlerts", snippets: "wSnippets", focusStats: "wFocusStats", care: "wCare", goals: "wGoals", journal: "wJournal", worldclock: "wWorldClock", football: "wFootball", trip: "wTrip" };
+	const widgetLabel = { calendar: "wCalendar", weather: "wWeather", rates: "wRates", prayer: "wPrayer", pomodoro: "wPomodoro", tools: "wTools", daily: "wDaily", habits: "wHabits", expenses: "wExpenses", sounds: "wSounds", alerts: "wAlerts", snippets: "wSnippets", focusStats: "wFocusStats", care: "wCare", goals: "wGoals", journal: "wJournal", worldclock: "wWorldClock", football: "wFootball", trip: "wTrip", history: "wHistory" };
 	H.WIDGETS = WIDGETS;
 	H.widgetLabel = widgetLabel;
 	function renderWidgetToggles() {

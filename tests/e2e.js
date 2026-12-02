@@ -592,8 +592,12 @@ function i18nParity() {
 		await Store.setSetting("avatar", "avatars/girl-2.svg");
 		await wait(100);
 		const ownButton = !!document.querySelector("#profileBtn img") && !document.querySelector("#settingsBtn img");
-		document.querySelector('.rail-fold[data-fold="main"]').click();
-		document.querySelector('.rail-fold[data-fold="side"]').click();
+		document.querySelector('.rail-grip[data-fold="main"]').click();
+		// fold the second bar by dragging it toward its screen edge
+		const bar = document.querySelector(".rail.rail-2"), r0 = bar.getBoundingClientRect(), out = r0.left > innerWidth / 2 ? 1 : -1;
+		const pe = (type, x) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientX: x, clientY: r0.top + 200 }));
+		pe("pointerdown", r0.left + 20); for (let k = 1; k <= 6; k++) pe("pointermove", r0.left + 20 + out * k * 15); pe("pointerup", r0.left + 20 + out * 90);
+		const profileTop = document.querySelector(".rail.rail-2").firstElementChild.id === "profileBtn";
 		await wait(100);
 		const shown = (n) => n && n.getClientRects().length > 0;
 		const folded = shown(document.querySelector(".rail:not(.rail-2) .rail-logo")) && !shown(document.getElementById("settingsBtn")) && shown(document.getElementById("profileBtn")) && !shown(document.getElementById("briefBtn"));
@@ -612,10 +616,10 @@ function i18nParity() {
 		document.getElementById("sideMask").click();
 		await wait(50);
 		const unmasked = !getComputedStyle(document.getElementById("noteList")).filter.includes("blur");
-		const railTop = (() => { document.querySelector('.rail-fold[data-fold="main"]').click(); const r = document.querySelector(".rail:not(.rail-2)").getBoundingClientRect(); window.Rails.setFold("main", false); return r.top < 60; })();
+		const railTop = (() => { document.querySelector('.rail-grip[data-fold="main"]').click(); const r = document.querySelector(".rail:not(.rail-2)").getBoundingClientRect(); window.Rails.setFold("main", false); return r.top < 60; })();
 		document.querySelector('.side-tab[data-side="todo"]').click();
 		await Store.setSetting("avatar", "");
-		return [ownButton, folded, back, profile, masked, unmasked, railTop];
+		return [ownButton, folded, back, profile, masked, unmasked, railTop, profileTop];
 	});
 	check("the profile picture has its own button, both bars fold to the logo and the picture and open again, and lists can be masked", rails.every(Boolean), rails);
 	const calHist = await page.evaluate(async () => {
@@ -623,14 +627,14 @@ function i18nParity() {
 		document.querySelector('[data-go="home"]')?.click();
 		document.querySelector('#calGrid .cal-day[data-day$="-12-25"]')?.click();
 		await wait(400);
-		const box = document.querySelector("#calEvents .cal-hist");
+		const box = document.querySelector(".col-c #histCard");
 		const items = box ? box.querySelectorAll(".ch-item").length : 0;
 		box?.querySelector(".ch-more").click();
 		await wait(300);
 		const opened = !!document.getElementById("histDialog")?.open;
 		document.getElementById("histDialog")?.close();
 		const tour = ["tourFoldT", "tourFold", "tourMaskT", "tourMask", "calHistTitle", "calHistMore", "calHistOpen"].every((k) => ["fa", "en", "fr", "de"].every((l) => I18n.strings[l][k]));
-		return [!!box, items > 0 && items <= 3, opened, tour];
+		return [!!box, items > 0 && items <= 4, opened, tour];
 	});
 	check("the home calendar shows 'on this day' for the chosen day and opens the full page; tour has the fold and mask steps", calHist.every(Boolean), calHist);
 	check("no page errors", errors.length === 0, errors);

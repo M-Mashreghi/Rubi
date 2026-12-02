@@ -9,7 +9,7 @@
 		{ sel: "#bookmarkList", title: "tour3T", text: "tour3" },
 		{ sel: ".rail:not(.rail-2)", title: "tour4T", text: "tour4" },
 		{ sel: ".rail.rail-2", title: "tour5T", text: "tour5" },
-		{ sel: '.rail-fold[data-fold="main"]', title: "tourFoldT", text: "tourFold" },
+		{ sel: ".rail:not(.rail-2)", title: "tourFoldT", text: "tourFold" },
 		{ sel: "#sideMask", title: "tourMaskT", text: "tourMask" },
 		{ sel: '[data-widget="calendar"]', title: "tour6T", text: "tour6" },
 		{ sel: '[data-go="tools"]', title: "tour7T", text: "tour7" },

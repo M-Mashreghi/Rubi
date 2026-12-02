@@ -131,16 +131,17 @@
 				el("button", { type: "button", class: "link-btn", onclick: () => Events.openEditor(null, key(info)) }, t("addEvent"))
 			),
 			rows.length ? el("ul", { class: "ev-list" }, ...rows) : el("p", { class: "muted small ev-empty" }, t("noEvents")),
-			...(gFail ? [el("p", { class: "error small" }, t("gcalFail"))] : []),
-			histBlock(info)
+			...(gFail ? [el("p", { class: "error small" }, t("gcalFail"))] : [])
 		);
+		histBlock(info);
 	}
 
-	/* "Today in history" for the chosen day, from js/history.js (loaded after this file, so looked up lazily). */
-	const HIST_MAX = 3;
+	/* "On this day" card under the tasks/notes panel: the history of the day chosen in the calendar, from
+	 * js/history.js (loaded after this file, so looked up lazily). */
+	const HIST_MAX = 4;
 	function histBlock(d) {
-		const TH = window.TodayInHistory;
-		if (!TH) return "";
+		const TH = window.TodayInHistory, card = $("histCard");
+		if (!TH || !card) return;
 		const items = TH.itemsFor(d);
 		const nowY = new Date().getFullYear(), nowJY = H.jparts(new Date()).year;
 		const fa = I18n.lang === "fa";
@@ -162,12 +163,13 @@
 			body = el("p", { class: "muted small ch-none" }, "🏺 " + (info.name ? (fa ? `در گاه‌شماری ایران باستان، روز «${info.name[0]}» (${info.name[2]}).` : `In the ancient Iranian calendar, the day of ${info.name[1]} (${info.name[3]}).`) : t("histNoEvents")));
 		}
 		const more = items.length > HIST_MAX ? t("calHistMore", { n: num(items.length - HIST_MAX) }) : t("calHistOpen");
-		return el("section", { class: "cal-hist" },
+		card.replaceChildren(
 			el("div", { class: "ch-head" },
 				el("strong", {}, "📜 " + t("calHistTitle")),
 				el("span", { class: "grow" }),
 				el("button", { type: "button", class: "link-btn ch-more", onclick: () => TH.open(d) }, more)),
-			body);
+			el("p", { class: "ch-date muted" }, H.fmtDate(d, mainCal, false)),
+			el("div", { class: "ch-body" }, body));
 	}
 
 	$("calPrev").addEventListener("click", () => {
