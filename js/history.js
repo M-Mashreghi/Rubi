@@ -213,4 +213,6 @@
 	if (document.querySelector(".daily-tab.active")?.dataset.daily === "hist") document.querySelector('.daily-tab[data-daily="hist"]').click();
 	I18n.onChange(() => { const x = $("histDialog"); if (x) { x.remove(); } });
 	window.TodayInHistory = { itemsFor, dayInfo, open, moon };
+	// The home calendar lists the chosen day's history under its events; it drew before this file loaded.
+	if (window.Cal) Cal.render();
 })();

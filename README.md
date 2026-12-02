@@ -6,7 +6,7 @@
 
 <p align="center">
   <img alt="Chrome MV3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/version-5.1.0-6c4ff0" />
+  <img alt="Version" src="https://img.shields.io/badge/version-5.2.0-6c4ff0" />
   <img alt="Languages" src="https://img.shields.io/badge/languages-FA%20%7C%20EN%20%7C%20FR%20%7C%20DE-14b8a6" />
   <img alt="No ads" src="https://img.shields.io/badge/ads-none-3db985" />
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-3db985" />
@@ -118,7 +118,7 @@
 
 از دکمه‌ی 🎈 در نوار کناری یک صفحه‌ی تازه باز می‌شود، پر از چیزهای بامزه و دوست‌داشتنی. همه‌اش داخل خود روبی ساخته می‌شود و چیزی از اینترنت دریافت نمی‌کند.
 
-- **📅 امروز در تاریخ:** رویدادها، زادروزها و درگذشت‌های مهم ایران و جهان در همین روز؛ هر رویداد با تاریخ **شمسی و میلادی** خودش و اینکه چند سال پیش بوده. مناسبت‌های روز، نام روز در **گاه‌شماری ایران باستان** (مثلاً «روز خرداد از ماه آذر») و جشن‌های کهن مثل تیرگان و آذرگان، آسمان روز (برج خورشید، شکل ماه، طول روز در شهر شما، چندمین روز سال) و یک «می‌دانستید؟» تازه. با ‹ › روزهای دیگر را ببینید یا به هر تاریخی بروید. در صفحه‌ی اصلی هم زبانه‌ی «📅 امروز» دارد.
+- **📅 امروز در تاریخ:** رویدادها، زادروزها و درگذشت‌های مهم ایران و جهان در همین روز؛ هر رویداد با تاریخ **شمسی و میلادی** خودش و اینکه چند سال پیش بوده. مناسبت‌های روز، نام روز در **گاه‌شماری ایران باستان** (مثلاً «روز خرداد از ماه آذر») و جشن‌های کهن مثل تیرگان و آذرگان، آسمان روز (برج خورشید، شکل ماه، طول روز در شهر شما، چندمین روز سال) و یک «می‌دانستید؟» تازه. با ‹ › روزهای دیگر را ببینید یا به هر تاریخی بروید. در صفحه‌ی اصلی هم زبانه‌ی «📅 امروز» دارد، و زیر رویدادهای تقویم صفحه‌ی اصلی بخش «📜 در چنین روزی» رویدادهای تاریخی روزی را نشان می‌دهد که رویش زده‌اید.
 - **🎉 جشن‌های خودکار:** روز تولد شما، نوروز، سیزده‌به‌در، چهارشنبه‌سوری، شب یلدا و سال نو میلادی. اولین تب آن روز یک صحنه‌ی جشن با کنفتی، آتش‌بازی، گلبرگ یا اخگر باز می‌کند و صفحه تمام روز ظاهر مخصوص خودش را دارد:
   - **تولد:** کیک با شمع‌های سن شما که با یک کلیک فوت می‌شوند، بادکنک و آهنگ تولد.
   - **نوروز:** سفره‌ی هفت‌سین با ماهی قرمز و سبزه، و **لحظه‌ی دقیق تحویل سال** (با محاسبه‌ی نجومی اعتدال بهاری) با شمارش معکوس ثانیه‌به‌ثانیه؛ از ۲۵ اسفند شمارش معکوس روی صفحه‌ی اصلی هم دیده می‌شود.
@@ -182,8 +182,8 @@
 - **پرچم کشور سایت** (پیش‌فرض خاموش): آیکون روبی در نوار افزونه‌ها به پرچم کشوری تبدیل می‌شود که سرور سایتِ باز در آن است، با لوگوی کوچک روبی در گوشه. کشور داخل خود افزونه پیدا می‌شود.
 - **آوردن سایت‌ها از کروم، اج یا فایرفاکس** (تنظیمات › پشتیبان و انتقال، یا «آوردن از مرورگر» در پنجره‌ی میان‌بر): میان‌برهای صفحه‌ی تب جدیدِ خودِ مرورگر (با یک کد کوتاه که در Console همان صفحه اجرا می‌کنید و فقط لینک‌های آن صفحه را کپی می‌کند)، بوکمارک‌ها و سایت‌های پربازدید همین مرورگر، یا فایل بوکمارکی که از هر مرورگری گرفته‌اید. پوشه‌های بوکمارک به پوشه تبدیل می‌شوند و سایت‌هایی که از قبل دارید دوباره اضافه نمی‌شوند.
 - **روی هر مانیتوری درست:** روی مانیتورهای 2K، 4K و عریض روبی خودش بزرگ می‌شود تا چیزی ریز دیده نشود؛ در تنظیمات › پوسته و رنگ › «اندازه‌ی صفحه» هم می‌شود اندازه را از ۸۰٪ تا ۲۰۰٪ انتخاب کرد.
-- **نوارهای جمع‌شونده و عکس پروفایل:** عکس پروفایل دکمه‌ی خودش را پایین نوار دوم دارد و تنظیمات را با چرخ‌دنده باز می‌کنید. هر دو نوار کناری با دکمه‌ی کوچک پایینشان جمع می‌شوند؛ جمع‌شده، نوار اصلی فقط لوگوی روبی و نوار دوم فقط عکس پروفایل شما را نشان می‌دهد و با یک کلیک دوباره باز می‌شوند.
-- **🙈 حالت پنهان:** با دکمه‌ی چشم کنار زبانه‌ها، فهرست کارها، یادداشت‌ها یا «بعداً بخوانم» محو و پنهان می‌شود تا کسی که کنارتان است آن را نخواند؛ افزودن کار تازه همچنان کار می‌کند. هر زبانه جدا و روی همین کامپیوتر نگه داشته می‌شود.
+- **نوارهای جمع‌شونده و عکس پروفایل:** عکس پروفایل دکمه‌ی خودش را پایین نوار دوم دارد و تنظیمات را با چرخ‌دنده باز می‌کنید. هر دو نوار کناری با دکمه‌ی کوچک پایینشان جمع می‌شوند؛ جمع‌شده، نوار اصلی فقط لوگوی روبی و نوار دوم فقط عکس پروفایل شما را در گوشه‌ی بالای صفحه نشان می‌دهد و با یک کلیک دوباره باز می‌شوند. آموزش اول کار هم این را نشان می‌دهد.
+- **🙈 حالت پنهان:** با دکمه‌ی چشم کنار زبانه‌ها، فهرست کارها، یادداشت‌ها یا «بعداً بخوانم» فقط تار می‌شود (بدون هیچ نوشته‌ای) تا کسی که کنارتان است آن را نخواند و با همان چشم دوباره دیده می‌شود؛ افزودن کار تازه همچنان کار می‌کند. هر زبانه جدا و روی همین کامپیوتر نگه داشته می‌شود.
 - **چه خبر؟** بعد از هر به‌روزرسانی یک پنجره‌ی کوچک تازه‌های نسخه را با دکمه‌ی «امتحان کن» برای هر کدام نشان می‌دهد؛ از تنظیمات › درباره‌ی روبی دوباره باز می‌شود.
 
 <p align="center"><img src="docs/screenshots/services-fa.png" alt="صفحه‌ی سرویس‌ها" width="900" /></p>
@@ -300,8 +300,8 @@ Rubi is a **personal new-tab page for Google Chrome**. Every new tab shows your 
 - **Site flag** (off by default): the Rubi icon in the extensions bar turns into the flag of the country where the open site's server is, with a small Rubi badge. The lookup happens inside the extension.
 - **Bring your sites from Chrome, Edge or Firefox** (Settings › Backup & import, or "Import from browser" in the shortcut window): the shortcuts on the browser's own new-tab page (a short snippet you run in that page's Console copies only its links), this browser's bookmarks and most visited sites, or a bookmarks file exported from any browser. Bookmark folders become folders, and sites you already have aren't added twice.
 - **Fits every screen:** on 2K, 4K and ultrawide monitors Rubi grows by itself so nothing looks tiny; Settings › Theme & color › Page size lets you pick a size (80% to 200%).
-- **Folding bars and profile picture:** your profile picture has its own button at the bottom of the second bar, and settings opens from the gear. Both side bars fold with the small button at their bottom; folded, the main bar shows only Rubi's logo and the second bar only your picture, and one click opens them again.
-- **🙈 Mask:** the eye button next to the tabs blurs and hides the task, note or read-later list so whoever is next to you can't read it; adding a task still works. Each tab is kept on its own, on this computer.
+- **Folding bars and profile picture:** your profile picture has its own button at the bottom of the second bar, and settings opens from the gear. Both side bars fold with the small button at their bottom; folded, the main bar shows only Rubi's logo and the second bar only your picture, in the top corners, and one click opens them again. The first-run tour shows this too.
+- **🙈 Mask:** the eye button next to the tabs blurs the task, note or read-later list (no text over it) so whoever is next to you can't read it, and the same eye shows it again; adding a task still works. Each tab is kept on its own, on this computer.
 - **What's new:** after each update a small window shows what came in, with a Try button for each new thing; Settings › About Rubi opens it again.
 - **Habit tracker:** water, exercise, reading or anything else, with a daily target, a 7-day view and a 🔥 streak.
 - **Pick your rates:** choose which currencies, gold and crypto show on the rates bar.
@@ -391,7 +391,7 @@ Rubi is a **personal new-tab page for Google Chrome**. Every new tab shows your 
 
 The 🎈 button on the side bar opens a page full of playful things. Everything is made inside Rubi; nothing is downloaded.
 
-- **📅 Today in history:** events, births and deaths from Iran and the world on this day, each with its own date in **both the Persian and the Gregorian calendar** and how many years ago it was. Also the day's occasions, the day's name in the **ancient Iranian calendar** and old festivals like Tirgan and Azargan, the sky (sun sign, moon phase, day length in your city, day of the year) and a "did you know?" line. Browse with ‹ › or jump to any date. The home page has a "📅 Today" tab too.
+- **📅 Today in history:** events, births and deaths from Iran and the world on this day, each with its own date in **both the Persian and the Gregorian calendar** and how many years ago it was. Also the day's occasions, the day's name in the **ancient Iranian calendar** and old festivals like Tirgan and Azargan, the sky (sun sign, moon phase, day length in your city, day of the year) and a "did you know?" line. Browse with ‹ › or jump to any date. The home page has a "📅 Today" tab too, and under the home calendar's events an "📜 On this day" section shows the history of whichever day you click.
 - **🎉 Automatic celebrations:** your birthday, Nowruz, Sizdah Bedar, Chaharshanbe Suri, Yalda Night and New Year's Day. The first new tab of the day opens a scene with confetti, fireworks, petals or embers, and the page keeps a special look all day: a cake whose candles (your age) you blow out, with balloons and the birthday song; a Haft-Sin table with the **exact moment of the new year** (computed from the March equinox) and a live countdown, also shown on the home page from 25 Esfand; a bonfire to jump over; a pomegranate to open on Yalda with the length of the longest night in your city; a sabzeh to tie on Sizdah Bedar. The fun page lists the coming celebrations with a ▶ preview for each. Sounds are off by default.
 - **🪶 Saying of the day:** a Persian proverb or a couplet by Ferdowsi, Saadi, Rumi, Hafez, Khayyam, Nima, Sepehri, Forough and others, with its **meaning**. "📸 Story picture" makes a 1080×1920 image in six colour styles and four Persian fonts to save, copy or share.
 - **🎮 Break games:** 2048 and Snake. They open when a focus session ends, for as long as the break, with a "Break time!" card; when the break is over they offer to take you back to focus (you can finish the round first). Play with the arrow keys or a swipe; best scores are kept, and you can choose to always allow them.

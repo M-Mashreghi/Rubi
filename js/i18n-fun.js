@@ -170,6 +170,16 @@
 	Object.assign(add.en, {"railFold": "Fold the bar", "railOpen": "Open the bar", "maskTip": "Hide this list", "maskHidden": "This list is hidden", "maskShow": "Show"});
 	Object.assign(add.fr, {"railFold": "Replier la barre", "railOpen": "Ouvrir la barre", "maskTip": "Masquer cette liste", "maskHidden": "Cette liste est masquée", "maskShow": "Afficher"});
 	Object.assign(add.de, {"railFold": "Leiste einklappen", "railOpen": "Leiste öffnen", "maskTip": "Diese Liste ausblenden", "maskHidden": "Diese Liste ist ausgeblendet", "maskShow": "Anzeigen"});
+	/* 5.2: history in the home calendar */
+	Object.assign(add.fa, {"calHistTitle": "در چنین روزی", "calHistMore": "+{n} مورد دیگر", "calHistOpen": "بیشتر"});
+	Object.assign(add.en, {"calHistTitle": "On this day", "calHistMore": "+{n} more", "calHistOpen": "More"});
+	Object.assign(add.fr, {"calHistTitle": "Ce jour-là", "calHistMore": "+{n} de plus", "calHistOpen": "Plus"});
+	Object.assign(add.de, {"calHistTitle": "An diesem Tag", "calHistMore": "+{n} weitere", "calHistOpen": "Mehr"});
+	/* 5.2: tour steps for folding bars and the mask */
+	Object.assign(add.fa, {"tourFoldT": "جمع کردن نوارهای کناری", "tourFold": "با این فلش، نوار کناری جمع می‌شود تا صفحه جای بیشتری داشته باشد. جمع‌شده، فقط لوگوی روبی (و در نوار دیگر عکس پروفایل شما) گوشه‌ی بالای صفحه می‌ماند؛ رویش بزنید تا نوار دوباره باز شود.", "tourMaskT": "پنهان کردن فهرست‌ها", "tourMask": "اگر نمی‌خواهید کسی کارها، یادداشت‌ها یا «بعداً بخوانم» شما را ببیند، این دکمه‌ی چشم را بزنید تا فهرست همان زبانه تار شود. دوباره بزنید تا دیده شود."});
+	Object.assign(add.en, {"tourFoldT": "Fold the side bars", "tourFold": "This arrow folds the side bar away to give the page more room. Folded, only Rubi's logo (and your profile picture on the other bar) stays in the top corner; click it to open the bar again.", "tourMaskT": "Hide your lists", "tourMask": "Don't want anyone to read your tasks, notes or read-later list? Click this eye and the list in that tab is blurred. Click again to show it."});
+	Object.assign(add.fr, {"tourFoldT": "Replier les barres latérales", "tourFold": "Cette flèche replie la barre latérale pour laisser plus de place à la page. Repliée, seul le logo de Rubi (et votre photo de profil sur l'autre barre) reste dans le coin supérieur ; cliquez dessus pour la rouvrir.", "tourMaskT": "Masquer vos listes", "tourMask": "Vous ne voulez pas qu'on lise vos tâches, notes ou lectures pour plus tard ? Cliquez sur cet œil et la liste de cet onglet devient floue. Cliquez à nouveau pour l'afficher."});
+	Object.assign(add.de, {"tourFoldT": "Seitenleisten einklappen", "tourFold": "Mit diesem Pfeil klappst du die Seitenleiste ein, damit die Seite mehr Platz hat. Eingeklappt bleibt nur Rubis Logo (und auf der anderen Leiste dein Profilbild) oben in der Ecke; klick darauf, um die Leiste wieder zu öffnen.", "tourMaskT": "Listen verbergen", "tourMask": "Soll niemand deine Aufgaben, Notizen oder Später-lesen-Liste sehen? Klick auf dieses Auge, dann wird die Liste in diesem Tab unscharf. Noch ein Klick zeigt sie wieder."});
 	const I = window.I18n, D = I && I.strings;
 	if (!D) return;
 	for (const l of Object.keys(add)) if (D[l]) Object.assign(D[l], add[l]);

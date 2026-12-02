@@ -130,9 +130,44 @@
 				el("button", { type: "button", class: "link-btn", onclick: () => Events.openEditor(null, key(info), "birthday") }, t("addBirthday")),
 				el("button", { type: "button", class: "link-btn", onclick: () => Events.openEditor(null, key(info)) }, t("addEvent"))
 			),
-			rows.length ? el("ul", { class: "ev-list" }, ...rows) : el("p", { class: "muted small" }, t("noEvents")),
-			...(gFail ? [el("p", { class: "error small" }, t("gcalFail"))] : [])
+			rows.length ? el("ul", { class: "ev-list" }, ...rows) : el("p", { class: "muted small ev-empty" }, t("noEvents")),
+			...(gFail ? [el("p", { class: "error small" }, t("gcalFail"))] : []),
+			histBlock(info)
 		);
+	}
+
+	/* "Today in history" for the chosen day, from js/history.js (loaded after this file, so looked up lazily). */
+	const HIST_MAX = 3;
+	function histBlock(d) {
+		const TH = window.TodayInHistory;
+		if (!TH) return "";
+		const items = TH.itemsFor(d);
+		const nowY = new Date().getFullYear(), nowJY = H.jparts(new Date()).year;
+		const fa = I18n.lang === "fa";
+		const row = (x) => {
+			const ago = x.cal === "s" ? nowJY - x.y : nowY - x.y;
+			const label = x.kind === "b" ? t("histBorn") : x.kind === "d" ? t("histDied") : "";
+			return el("li", { class: "ch-item k-" + x.kind },
+				el("span", { class: "ch-emoji", "aria-hidden": "true" }, x.emoji),
+				el("span", { class: "ch-text", dir: "auto" },
+					el("b", { class: "ch-year" }, num(x.y, { useGrouping: false }) + (fa ? (x.cal === "s" ? " ش" : " م") : "")),
+					label ? el("span", { class: "ch-kind" }, label) : "",
+					x.text,
+					ago > 0 ? el("small", { class: "ch-ago" }, t("histAgo", { n: num(ago) })) : ""));
+		};
+		let body;
+		if (items.length) body = el("ul", { class: "ch-list" }, ...items.slice(0, HIST_MAX).map(row));
+		else {
+			const info = TH.dayInfo(d);
+			body = el("p", { class: "muted small ch-none" }, "🏺 " + (info.name ? (fa ? `در گاه‌شماری ایران باستان، روز «${info.name[0]}» (${info.name[2]}).` : `In the ancient Iranian calendar, the day of ${info.name[1]} (${info.name[3]}).`) : t("histNoEvents")));
+		}
+		const more = items.length > HIST_MAX ? t("calHistMore", { n: num(items.length - HIST_MAX) }) : t("calHistOpen");
+		return el("section", { class: "cal-hist" },
+			el("div", { class: "ch-head" },
+				el("strong", {}, "📜 " + t("calHistTitle")),
+				el("span", { class: "grow" }),
+				el("button", { type: "button", class: "link-btn ch-more", onclick: () => TH.open(d) }, more)),
+			body);
 	}
 
 	$("calPrev").addEventListener("click", () => {

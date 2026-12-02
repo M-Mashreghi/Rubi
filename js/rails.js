@@ -1,7 +1,7 @@
 /* The two side bars can fold away: folded, the main bar shows only Rubi's logo and the second bar only your
  * profile picture; a click on either opens the bar again. Kept per computer, since it depends on the screen.
- * Also the mask for tasks, notes and read-later: each list can be hidden behind a blur, so nobody looking at
- * your screen reads it. Also kept per computer. */
+ * Also the mask for tasks, notes and read-later: the eye button blurs a list, with no text over it, so nobody
+ * looking at your screen reads it; the same button shows it again. Also kept per computer. */
 (function () {
 	"use strict";
 	const { $, el } = H;
@@ -37,13 +37,6 @@
 	let mask = get("rubi_mask", { todo: false, note: false, later: false });
 	const panel = document.querySelector(".side-panel");
 	const current = () => document.querySelector(".side-tab.active")?.dataset.side || "todo";
-	// a cover over each hidden list, with a button to show it
-	for (const k of ["todo", "note", "later"]) {
-		const sec = panel?.querySelector(".side-" + k);
-		if (!sec) continue;
-		sec.append(el("div", { class: "mask-cover" }, el("span", { class: "mask-ic" }, "🙈"), el("small", { class: "muted", "data-i18n": "maskHidden" }, t("maskHidden")),
-			el("button", { type: "button", class: "btn btn-ghost small", "data-i18n": "maskShow", onclick: () => setMask(k, false) }, t("maskShow"))));
-	}
 	function applyMask() {
 		for (const k of ["todo", "note", "later"]) panel?.classList.toggle("mask-" + k, !!mask[k]);
 		document.documentElement.classList.toggle("mask-todo", !!mask.todo);

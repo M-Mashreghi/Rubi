@@ -7,6 +7,12 @@
 	const vnum = (v) => (I18n.lang === "fa" ? v.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]) : v);
 	// [version, [[icon, fa, en, fr, de, action?]...]]  action: "fun:<card>" or "set:<section>"
 	const NOTES = [
+		["5.2.0", [
+			["📜", "«در چنین روزی» حالا زیر رویدادهای هر روز در تقویم صفحه‌ی اصلی است؛ روی هر روز بزن تا رویدادهای تاریخی‌اش را ببینی", "\"On this day\" now sits under each day's events in the home calendar; click any day to see its history", "« Ce jour-là » apparaît désormais sous les événements de chaque jour dans le calendrier de l’accueil ; cliquez sur un jour pour voir son histoire", "„An diesem Tag“ steht jetzt unter den Terminen jedes Tages im Kalender der Startseite; klick auf einen Tag, um seine Geschichte zu sehen"],
+			["📅", "جدول تقویم دلنشین‌تر شد", "The calendar looks softer and cleaner", "Le calendrier est plus doux et plus clair", "Der Kalender sieht weicher und aufgeräumter aus"],
+			["🙈", "حالت پنهان حالا فقط فهرست را تار می‌کند، بدون هیچ نوشته‌ای؛ دکمه‌ی چشم نشان می‌دهد یا پنهان می‌کند", "The mask now only blurs the list, with no text; the eye button shows or hides it", "Le masque se contente de flouter la liste, sans texte ; l’œil l’affiche ou la masque", "Die Maske macht die Liste jetzt nur unscharf, ohne Text; das Auge zeigt oder verbirgt sie"],
+			["↔️", "نوارهای جمع‌شده حالا در گوشه‌ی بالای صفحه می‌نشینند و آموزش هم جمع کردن و حالت پنهان را نشان می‌دهد", "Folded bars now sit in the top corners, and the tour shows folding and the mask", "Les barres repliées se placent dans les coins supérieurs, et la visite guidée montre le repli et le masque", "Eingeklappte Leisten sitzen jetzt in den oberen Ecken, und die Einführung zeigt Einklappen und Maske"],
+		]],
 		["5.1.0", [
 			["👤", "عکس پروفایل حالا دکمه‌ی خودش را روی نوار دوم دارد و تنظیمات دوباره چرخ‌دنده شد", "Your profile picture has its own button on the second bar, and settings is a gear again", "Votre photo de profil a son propre bouton sur la deuxième barre, et les réglages redeviennent une roue dentée", "Dein Profilbild hat einen eigenen Knopf auf der zweiten Leiste, und die Einstellungen sind wieder ein Zahnrad", "set:profile"],
 			["↔️", "هر دو نوار کناری جمع می‌شوند: جمع‌شده یکی لوگوی روبی و دیگری عکس پروفایلت را نشان می‌دهد", "Both side bars fold away: folded, one shows Rubi's logo and the other your profile picture", "Les deux barres latérales se replient : l’une montre le logo de Rubi, l’autre votre photo", "Beide Seitenleisten lassen sich einklappen: eingeklappt zeigt die eine Rubis Logo, die andere dein Profilbild"],
