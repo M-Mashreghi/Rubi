@@ -160,13 +160,12 @@
 		});
 	}
 
-	/* ---------- rail: avatar instead of the gear ---------- */
-	const gear = $("settingsBtn").innerHTML;
+	/* ---------- the profile picture has its own button on the second bar; settings keeps its gear ---------- */
 	function renderRailAvatar() {
-		if (setting("avatar", "")) $("settingsBtn").replaceChildren(avatarEl(34));
-		else $("settingsBtn").innerHTML = gear;
-		$("settingsBtn").classList.toggle("has-avatar", !!setting("avatar", ""));
+		$("profileBtn").replaceChildren(avatarEl(34));
+		$("profileBtn").classList.toggle("has-avatar", !!setting("avatar", ""));
 	}
+	$("profileBtn").addEventListener("click", () => { if (!$("profileBtn").closest(".rail.folded")) H.settingsSection("profile"); });
 
 	/* ---------- theme: modes, colours, fonts ---------- */
 	const MODES = [["light", "mode-light"], ["dark", "mode-dark"], ["auto", "mode-auto"], ["daynight", "mode-dn"]];

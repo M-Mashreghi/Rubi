@@ -1663,3 +1663,38 @@ html.has-wall :is(.card, .panel, .widget, .rail, .search-card, .side-panel, .app
 .dialog .ib-chip { gap: 2px; margin: 0; font-weight: normal; }
 .ib-ntp textarea.code { height: 96px; min-height: 0; resize: vertical; white-space: pre; }
 .ib-ntp #ibNtpPaste { height: 40px; min-height: 0; resize: none; }
+
+/* ---------- 5.1: folding side bars, profile button, mask ---------- */
+.rail-fold { width: 30px !important; height: 26px !important; border-radius: 9px !important; opacity: 0.6; }
+.rail-fold:hover { opacity: 1; }
+.rail-fold svg { width: 16px !important; height: 16px !important; transform: scaleX(-1); }
+[dir="rtl"] .rail-fold svg { transform: none; }
+.rail-2 .rail-fold svg { transform: none; }
+[dir="rtl"] .rail-2 .rail-fold svg { transform: scaleX(-1); }
+#profileBtn { padding: 0; overflow: hidden; border-radius: 50%; width: 40px; height: 40px; }
+#profileBtn .avatar-img, #profileBtn .avatar-letter { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: grid; place-items: center; }
+.rail.folded { gap: 0; padding: 7px; border-radius: 999px; width: auto; }
+.rail.folded > :not(.rail-keep) { display: none !important; }
+.rail.folded .rail-logo { margin: 0; cursor: pointer; }
+.rail.folded .rail-keep { animation: rail-pop 0.25s ease-out; }
+.rail.folded .rail-keep:hover { transform: scale(1.06); }
+@keyframes rail-pop { from { transform: scale(0.7); opacity: 0; } }
+html.fold-main .view { inset-inline-start: 72px; }
+html.fold-side .view { inset-inline-end: 72px; }
+@media (max-width: 1080px), (max-height: 560px) {
+	html.fold-main main.view { margin-inline-start: 72px; }
+	html.fold-side main.view { margin-inline-end: 72px; }
+}
+.side-switch { grid-template-columns: 1fr 1fr 1fr auto; align-items: center; }
+.side-mask { margin-inline-start: auto; flex: none; opacity: 0.65; }
+.side-mask:hover, .side-mask.on { opacity: 1; }
+.side-mask svg { width: 17px; height: 17px; }
+.side-mask.on { color: var(--accent); }
+.side-todo, .side-note, .side-later { position: relative; }
+.mask-cover { display: none; position: absolute; inset: 0 0 56px; z-index: 3; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 16px; }
+.mask-cover .mask-ic { font-size: 30px; }
+.side-panel.mask-todo .side-todo .mask-cover, .side-panel.mask-note .side-note .mask-cover, .side-panel.mask-later .side-later .mask-cover { display: flex; }
+.side-panel.mask-todo .side-todo > :not(.mask-cover):not(.side-add),
+.side-panel.mask-note .side-note > :not(.mask-cover):not(.side-add),
+.side-panel.mask-later .side-later > :not(.mask-cover):not(.side-add),
+html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select: none; opacity: 0.55; }
