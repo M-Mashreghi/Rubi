@@ -1152,7 +1152,12 @@
 	}
 	H.oauthError = (e) => {
 		const msg = String((e && e.message) || e);
-		return /client|oauth2|OAuth2/i.test(msg) ? t("oauthMissing") : t("connectFailed", { msg: msg.slice(0, 120) });
+		// "bad client id" / "Invalid OAuth2 Client ID": the client ID exists but was made for another extension ID
+		// (usually a copy installed with Load unpacked). Only an empty ID is "missing".
+		if (!oauthReady()) return t("oauthMissing");
+		if (/bad client id|invalid.*client|client.*invalid|unauthorized_client|redirect_uri_mismatch/i.test(msg)) return t("oauthWrongId", { id: chrome.runtime.id });
+		if (/access_denied|not approve|did not approve|canceled|cancelled/i.test(msg)) return t("oauthDenied");
+		return t("connectFailed", { msg: msg.slice(0, 120) });
 	};
 	H.oauthReady = oauthReady;
 	H.driveConnect = () => runSync(true);

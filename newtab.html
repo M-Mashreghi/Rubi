@@ -869,9 +869,17 @@
 				<section class="set-sec" data-sec="privacy" hidden>
 					<label class="tog-card"><span class="tc-ic">🕘</span><span class="grow"><strong data-i18n="searchHistTitle"></strong><small class="muted" data-i18n="searchHistory"></small></span><input id="searchHistChk" class="switch" type="checkbox" /></label>
 					<button id="clearHist" class="link-btn" type="button" data-i18n="clearHistory"></button>
-					<div class="set-card setting-row" data-needs-oauth>
-						<div><strong data-i18n="gcal"></strong><p id="gcalInfo" class="muted small"></p></div>
-						<button id="gcalBtn" class="btn btn-ghost" type="button"></button>
+					<div class="set-card gcal-card">
+						<div class="setting-row">
+							<div><strong data-i18n="gcal"></strong><p id="gcalInfo" class="muted small"></p></div>
+							<span id="gcalBtnWrap" hidden><button id="gcalBtn" class="btn btn-ghost" type="button"></button></span>
+						</div>
+						<ul id="icalList" class="ical-list"></ul>
+						<div class="row">
+							<input id="icalUrl" class="grow" type="url" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics" data-i18n-title="icalLabel" />
+							<button id="icalAdd" class="btn" type="button" data-i18n="icalAdd"></button>
+						</div>
+						<details class="small muted"><summary data-i18n="icalHowTitle"></summary><p data-i18n="icalHow"></p></details>
 					</div>
 					<p class="muted small" data-i18n="privacyNote"></p>
 				</section>
@@ -1098,6 +1106,7 @@
 	<script src="js/events.js"></script>
 	<script src="js/occasions.js"></script>
 	<script src="js/calendar.js"></script>
+	<script src="js/ical.js"></script>
 	<script src="js/gcal.js"></script>
 	<script src="js/weather.js"></script>
 	<script src="js/prayer.js"></script>
