@@ -45,6 +45,11 @@ function i18nParity() {
 		if (u.includes("translate.googleapis.com")) return r.fulfill({ json: [[["Hello", "سلام"]], null, "fa"] });
 		if (u.includes("bing.com/HPImageArchive")) return r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { images: [...Array(8)].map((_, i) => ({ startdate: String(20261208 - i), urlbase: "/th?id=OHR.Test" + i, title: "Test place " + i, copyright: "© Test", copyrightlink: "https://www.bing.com/search?q=test" })) } });
 		if (u.includes("bing.com/th?id=")) return r.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "image/jpeg", body: fs.readFileSync(path.join(EXT, "wallpapers/thumbs/lake-sunset.jpg")) });
+		if (u.startsWith("https://calendar.google.com/calendar/ical/")) {
+			const d = new Date(), ymd = (x) => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, "0")}${String(x.getDate()).padStart(2, "0")}`;
+			const ics = ["BEGIN:VCALENDAR", "X-WR-CALNAME:Test cal", "X-WR-TIMEZONE:Asia/Tehran", "BEGIN:VEVENT", `DTSTART;TZID=Asia/Tehran:${ymd(d)}T093000`, `DTEND;TZID=Asia/Tehran:${ymd(d)}T103000`, "RRULE:FREQ=DAILY;COUNT=3", "UID:t1", "SUMMARY:Rubi ical test", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+			return r.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "text/calendar", body: ics });
+		}
 		if (u.includes("thesportsdb.com")) return r.fulfill({ json: { teams: [{ idTeam: "1", strTeam: "Test FC", strSport: "Soccer" }], results: [], events: [] } });
 		return r.abort();
 	});
@@ -687,6 +692,22 @@ function i18nParity() {
 		return [...bing, ...picked, ...rand, inOrder, bingInSet, saved, off];
 	});
 	check("Bing picture of the day, a rotating set picked with ✓ (random and in order), Bing in the set, saving an earlier day, and 'No wallpaper'", walls.every(Boolean), walls);
+	const ical = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		document.getElementById("icalUrl").value = "https://example.com/x.ics";
+		document.getElementById("icalAdd").click();
+		await wait(100);
+		const rejected = document.getElementById("settingsMsg").textContent === t("icalBad");
+		await chrome.storage.local.set({ rubi_ical_urls: ["https://calendar.google.com/calendar/ical/test%40gmail.com/private-abc/basic.ics"] });
+		const on = await GCal.isOn();
+		const now = new Date(), from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+		const list = await GCal.events(from, new Date(+from + 7 * 86400000));
+		await GCal.renderSettings();
+		const named = document.getElementById("icalList").textContent.includes("Test cal");
+		await chrome.storage.local.remove("rubi_ical_urls");
+		return [rejected, on, list.length === 3, list[0].title === "Rubi ical test", /calendar\.google\.com\/calendar\/r\/day\//.test(list[0].link), named];
+	});
+	check("Google Calendar's secret iCal address: a wrong link is refused, a daily event shows 3 times with its calendar's name", ical.every(Boolean), ical);
 	check("no page errors", errors.length === 0, errors);
 	await ctx.close();
 	console.log(`\n${passed} passed, ${failed} failed`);

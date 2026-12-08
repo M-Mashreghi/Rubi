@@ -1753,3 +1753,11 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .ch-none { margin: 0; }
 .rail img, .rail a { -webkit-user-drag: none; user-drag: none; }
 .rail { touch-action: pan-y; }
+.gcal-card .setting-row { display: flex; }
+.gcal-card .row { display: flex; gap: 8px; align-items: center; }
+.gcal-card input[type="url"] { min-width: 0; flex: 1; }
+.ical-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ical-list:empty { display: none; }
+.ical-list li { display: flex; align-items: center; gap: 8px; }
+.gcal-card details summary { cursor: pointer; }
+.gcal-card details p { margin: 6px 0 0; line-height: 1.8; }
