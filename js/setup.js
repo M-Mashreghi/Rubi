@@ -167,8 +167,10 @@
 				}
 				if (first) await useWall(first);
 			} });
-			Themes.walls().catch(() => []).then((list) => own.replaceChildren(...list.map((w) => wallTile(w.id, w.data, active, set)),
-				el("button", { type: "button", class: "setup-wall wall-add", onclick: () => add.click() }, "+ ", t("addPictures")), add));
+			// The "add" button is there at once; saved pictures join it as soon as they are read.
+			const addBtn = el("button", { type: "button", class: "setup-wall wall-add", onclick: () => add.click() }, "+ ", t("addPictures"));
+			own.replaceChildren(addBtn, add);
+			Themes.walls().catch(() => []).then((list) => own.prepend(...list.map((w) => wallTile(w.id, w.data, active, set))));
 			const [a, h] = Themes.boxAlpha();
 			const hasBg = Themes.hasWall() || Themes.hasVideo();
 			return [
