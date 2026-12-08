@@ -61,7 +61,7 @@ window.SERVICES_IR = [
 	]],
 	["ir-health", "🩺", "پزشکی و سلامت|Health|Santé|Gesundheit", [
 		["دکترتو|Doctoreto", "https://doctoreto.com"], ["پذیرش ۲۴|Paziresh24", "https://www.paziresh24.com"], ["نوبت|Nobat", "https://nobat.ir"], ["دکتر ساینا|Dr Saina", "https://drsaina.com"], ["دکتردکتر|DrDr", "https://drdr.ir"],
-		["سلامتی ۲۴|Salamati24", "https://salamati24.com"], ["دکتریاب|Doctor-yab", "https://doctor-yab.ir"], ["روان‌درمان|Ravandarman", "https://ravandarman.com"],
+		["سلامتی ۲۴|Salamati24", "https://salamati24.com"], ["دکتریاب|Doctor-yab", "https://doctor-yab.ir"], ["روان‌درمان|Ravandarman", "https://ravandarman.com"], ["نی‌نی‌سایت|Ninisite", "https://www.ninisite.com"],
 		["بیمارستان میلاد|Milad hospital", "https://www.miladhospital.com"], ["بیمارستان امام خمینی|Imam Khomeini hospital", "https://ikhc.tums.ac.ir"], ["بیمارستان فارابی|Farabi hospital", "https://farabih.tums.ac.ir"], ["مرکز قلب تهران|Tehran Heart Center", "https://thc.tums.ac.ir"],
 		["بیمارستان رسول اکرم|Rasoul Akram hospital", "https://hrmc.iums.ac.ir"], ["بیمارستان مصطفی خمینی|Mostafa Khomeini hospital", "https://www.mkht.ir"]
 	]],
