@@ -11,11 +11,6 @@
 	const st = () => H.funStats();
 
 	/* ---------- what counts ---------- */
-	function streakOf(has) {
-		let n = 0;
-		for (let i = has(dstr(back(0))) ? 0 : 1; i < 400 && has(dstr(back(i))); i++) n++;
-		return n;
-	}
 	function bestStreak(keys) {
 		const set = new Set(keys);
 		let best = 0;

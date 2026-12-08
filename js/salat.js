@@ -75,7 +75,6 @@
 		card.querySelector(".salat-end").textContent = t("salatEnds", { what: t(cur.w.end), at: Prayer.hm(cur.endAt) });
 		card.classList.toggle("urgent", cur.left * 60 <= 15);
 	}
-	H.salatNow = current;
 
 	/* ---------- settings ---------- */
 	function drawSettings() {

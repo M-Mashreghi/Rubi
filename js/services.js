@@ -248,7 +248,6 @@
 		drawBody();
 		view.scrollTop = top;
 	}
-	H.svcGroup = (g) => { group = g; drawBody(); };
 	H.openServicesManage = () => { H.showView?.("apps"); openManage(); };
 
 	H.onRefresh(render);

@@ -43,7 +43,6 @@
 	H.moonName = (i) => t(MOON_NAMES[i]);
 
 	/* ---------- data for a day ---------- */
-	function yearsAgo(y, nowY) { return nowY - y; }
 	function itemsFor(d) {
 		const j = H.jparts(d), m = d.getMonth() + 1, day = d.getDate();
 		const out = [];

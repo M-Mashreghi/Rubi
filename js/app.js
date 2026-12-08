@@ -434,7 +434,6 @@
 		const score = (x) => { const r = c[x.id] || {}; return (r[b] || 0) * 3 + ["m", "a", "e", "n"].reduce((s, k) => s + (r[k] || 0), 0) * 0.5; };
 		return list.map((x, i) => [x, score(x), i]).sort((p, q) => q[1] - p[1] || p[2] - q[2]).map((p) => p[0]);
 	}
-	H.bmBucket = bucket;
 	const topItems = () => [...Store.list("bookmark"), ...folders()].filter((x) => !parentOf(x)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt - b.createdAt);
 	function renderBookmarks() {
 		const list = setting("smartBm", false) ? smartSort(topItems()) : topItems();
