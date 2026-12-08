@@ -43,6 +43,8 @@ function i18nParity() {
 		if (u.includes("air-quality-api.open-meteo.com")) return r.fulfill({ json: { current: { us_aqi: 42, pm2_5: 8 } } });
 		if (u.includes("api.open-meteo.com")) return r.fulfill({ json: { current: { temperature_2m: 20, apparent_temperature: 19, relative_humidity_2m: 40, weather_code: 0, is_day: 1, wind_speed_10m: 5 }, daily: { time: ["2026-01-01"], weather_code: [0], temperature_2m_max: [22], temperature_2m_min: [10], sunrise: ["2026-01-01T07:00"], sunset: ["2026-01-01T17:00"] } } });
 		if (u.includes("translate.googleapis.com")) return r.fulfill({ json: [[["Hello", "سلام"]], null, "fa"] });
+		if (u.includes("bing.com/HPImageArchive")) return r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { images: [...Array(8)].map((_, i) => ({ startdate: String(20261208 - i), urlbase: "/th?id=OHR.Test" + i, title: "Test place " + i, copyright: "© Test", copyrightlink: "https://www.bing.com/search?q=test" })) } });
+		if (u.includes("bing.com/th?id=")) return r.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "image/jpeg", body: fs.readFileSync(path.join(EXT, "wallpapers/thumbs/lake-sunset.jpg")) });
 		if (u.includes("thesportsdb.com")) return r.fulfill({ json: { teams: [{ idTeam: "1", strTeam: "Test FC", strSport: "Soccer" }], results: [], events: [] } });
 		return r.abort();
 	});
@@ -637,6 +639,54 @@ function i18nParity() {
 		return [!!box, items > 0 && items <= 4, opened, tour];
 	});
 	check("the home calendar shows 'on this day' for the chosen day and opens the full page; tour has the fold and mask steps", calHist.every(Boolean), calHist);
+	const walls = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		const T = window.Themes, q = (s) => document.querySelector(s);
+		// The browser's permission prompt can't be answered in a test, so it says yes here.
+		chrome.permissions.contains = chrome.permissions.request = async () => true;
+		H.settingsSection("background");
+		await wait(300);
+		q("#bingWalls .bing-add").click();
+		await wait(1200);
+		const bing = [T.activeWall() === "bing", (localStorage.getItem("hamyar_wall") || "").startsWith("data:image/jpeg"), document.querySelectorAll("#bingWalls .wall-th").length === 8, !q("#bingCredit").hidden && q("#bingCredit").textContent.includes("Test place 0")];
+		// Rotation set: two ready-made pictures picked with the ✓, then at random every picture comes once.
+		T.setWallSet([]); T.rotation("off");
+		const ids = T.BUILTIN.slice(0, 3).map((w) => w.id);
+		document.querySelectorAll("#builtinWalls .wall-set")[0].click();
+		await wait(200);
+		document.querySelectorAll("#builtinWalls .wall-set")[1].click();
+		await wait(200);
+		document.querySelectorAll("#builtinWalls .wall-set")[2].click();
+		await wait(200);
+		const picked = [JSON.stringify(T.wallSet()) === JSON.stringify(ids), T.rotation() === "tab", q("#slideInfo").textContent.length > 0, document.querySelectorAll("#builtinWalls .wall-set.on").length === 3];
+		T.order("rand");
+		// Random draws from a shuffled bag: never the same picture twice in a row, and all of them within 4 tabs.
+		const seen = new Set();
+		let prev = T.activeWall(), repeat = false;
+		for (let i = 0; i < 4; i++) { await T.rotate(); repeat ||= T.activeWall() === prev; prev = T.activeWall(); seen.add(prev); }
+		const rand = [seen.size === 3 && !repeat, [...seen].every((x) => ids.includes(x))];
+		T.order("seq");
+		await T.useWall(ids[0]);
+		const seq = [];
+		for (let i = 0; i < 3; i++) { await T.rotate(); seq.push(T.activeWall()); }
+		const inOrder = JSON.stringify(seq) === JSON.stringify([ids[1], ids[2], ids[0]]);
+		// Bing's picture can be in the set too.
+		T.setWallSet([ids[0], "bing"]);
+		await T.useWall(ids[0]);
+		await T.rotate();
+		const bingInSet = T.activeWall() === "bing" && localStorage.getItem("hamyar_wall").startsWith("data:image/jpeg");
+		// An earlier Bing day goes into My pictures.
+		const before = (await T.walls()).length;
+		document.querySelectorAll("#bingWalls .wall-th .wall-pick")[2].click();
+		await wait(800);
+		const saved = (await T.walls()).length === before + 1;
+		// "No wallpaper" now clears everything.
+		q("#wallRemove").click();
+		await wait(200);
+		const off = !T.hasWall() && !T.wallSet().length && T.rotation() === "off" && !document.documentElement.classList.contains("has-wall");
+		return [...bing, ...picked, ...rand, inOrder, bingInSet, saved, off];
+	});
+	check("Bing picture of the day, a rotating set picked with ✓ (random and in order), Bing in the set, saving an earlier day, and 'No wallpaper'", walls.every(Boolean), walls);
 	check("no page errors", errors.length === 0, errors);
 	await ctx.close();
 	console.log(`\n${passed} passed, ${failed} failed`);

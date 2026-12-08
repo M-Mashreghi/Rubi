@@ -785,7 +785,7 @@
 	async function renderWalls() {
 		let list = await Themes.walls().catch(() => []);
 		// A wallpaper chosen before collections existed joins the collection.
-		if (!list.length && Themes.hasWall() && !/^[bc]-/.test(String(Themes.activeWall() || ""))) {
+		if (!list.length && Themes.hasWall() && !/^([bc]-|bing$)/.test(String(Themes.activeWall() || ""))) {
 			try {
 				const id = await Themes.addWall(localStorage.getItem("hamyar_wall"));
 				localStorage.setItem("hamyar_wall_id", id);
@@ -793,27 +793,103 @@
 			} catch {}
 		}
 		const active = Themes.hasWall() ? Themes.activeWall() : null;
+		const set = Themes.wallSet();
+		// The ✓ in the corner puts a picture in the rotation set (or takes it out).
+		const setBtn = (id) => el("button", { type: "button", class: "wall-set" + (set.includes(id) ? " on" : ""), "aria-pressed": String(set.includes(id)), title: t("slideToggle"), "aria-label": t("slideToggle"), onclick: () => slideToggle(id) }, "✓");
+		const thumb = (w, src, extra = {}) => el("div", { class: "wall-th" + (w.id === active ? " on" : "") + (set.includes(w.id) ? " in-set" : "") },
+			el("button", { type: "button", class: "wall-pick", "aria-pressed": String(w.id === active), title: extra.title || t("useWallpaper"), onclick: extra.pick || (async () => { await Themes.useWall(w.id); renderThemeGrid(); }) }, el("img", { src, alt: "", loading: "lazy" })),
+			extra.noSet ? null : setBtn(w.id),
+			extra.badge ? el("span", { class: "wall-badge" }, extra.badge) : null,
+			extra.del || null);
 		$("colorWalls").replaceChildren(...Themes.colors().map((w) => el("div", { class: "wall-th color" + (w.id === active ? " on" : "") },
 			el("button", { type: "button", class: "wall-pick", "aria-pressed": String(w.id === active), title: t("useWallpaper"), onclick: async () => { await Themes.useWall(w.id); Store.setSetting("wallBuiltin", w.id); renderThemeGrid(); } }, el("img", { src: w.thumb, alt: "" })))));
-		$("builtinWalls").replaceChildren(...Themes.BUILTIN.map((w) => el("div", { class: "wall-th" + (w.id === active ? " on" : "") },
-			el("button", { type: "button", class: "wall-pick", "aria-pressed": String(w.id === active), title: t("useWallpaper"), onclick: async () => { await Themes.useWall(w.id); Store.setSetting("wallBuiltin", w.id); renderThemeGrid(); } }, el("img", { src: w.thumb, alt: "", loading: "lazy" })))));
+		$("builtinWalls").replaceChildren(...Themes.BUILTIN.map((w) => thumb(w, w.thumb, { pick: async () => { await Themes.useWall(w.id); Store.setSetting("wallBuiltin", w.id); renderThemeGrid(); } })));
 		$("wallGrid").replaceChildren(
-			...list.map((w) => el("div", { class: "wall-th" + (w.id === active ? " on" : "") },
-				el("button", { type: "button", class: "wall-pick", "aria-pressed": String(w.id === active), title: t("useWallpaper"), onclick: async () => { await Themes.useWall(w.id); renderThemeGrid(); } }, el("img", { src: w.data, alt: "" })),
-				el("button", { type: "button", class: "wall-x", title: t("delete"), "aria-label": t("delete"), onclick: async () => {
-					await Themes.removeWall(w.id);
-					if (w.id === active) {
-						const rest = await Themes.walls();
-						if (rest.length) await Themes.useWall(rest[0].id);
-						else Themes.setWallpaper(null);
-					}
-					renderThemeGrid();
-				} }, "✕")
-			)),
+			...list.map((w) => thumb(w, w.data, { del: el("button", { type: "button", class: "wall-x", title: t("delete"), "aria-label": t("delete"), onclick: async () => {
+				await Themes.removeWall(w.id);
+				if (set.includes(w.id)) Themes.toggleInSet(w.id, false);
+				if (w.id === active) {
+					const rest = await Themes.walls();
+					if (rest.length) await Themes.useWall(rest[0].id);
+					else Themes.setWallpaper(null);
+				}
+				renderThemeGrid();
+			} }, "✕") })),
 			el("button", { type: "button", class: "wall-add", title: t("addPictures"), onclick: () => $("wallInput").click() }, "+", el("small", {}, t("addPictures")))
 		);
+		await renderBing(thumb, active);
 		$("wallRotate").value = Themes.rotation();
+		$("wallOrder").value = Themes.order();
+		$("slideInfo").textContent = set.length ? t("slideCount").replace("{n}", num(set.length)) : t("slideNone");
+		$("slideInfo").classList.toggle("muted", !set.length);
+		$("slideClear").hidden = !set.length;
+		$("slideMine").hidden = !list.length;
 	}
+	/* Bing picture of the day: today's one is a live choice that changes by itself every day;
+	 * the earlier days can be saved into "My pictures". */
+	async function renderBing(thumb, active) {
+		const allowed = await Themes.bingAllowed();
+		const rec = allowed ? await Themes.getBing() : null;
+		const items = [];
+		if (rec) {
+			items.push(thumb({ id: "bing" }, rec.data, { badge: t("bingToday"), title: rec.title || t("bingToday") }));
+			for (const b of Themes.bingList().slice(1)) {
+				items.push(thumb({ id: "bing-" + b.key }, Themes.BING + b.urlbase + "_320x180.jpg", { noSet: true, title: (b.title || "") + " · " + t("bingSave"), pick: async () => {
+					const id = await Themes.saveBing(b.urlbase).catch(() => null);
+					if (!id) return toast(t("bingFailed"));
+					await Themes.useWall(id);
+					toast(t("bingSaved"));
+					renderThemeGrid();
+				} }));
+			}
+		} else {
+			items.push(el("button", { type: "button", class: "wall-add bing-add", onclick: async () => {
+				if (!(await Themes.bingAsk())) return toast(t("needPermission"));
+				const r = await Themes.bingRefresh(true).catch(() => null);
+				if (!r) return toast(t("bingFailed"));
+				await Themes.useWall("bing");
+				renderThemeGrid();
+			} }, el("span", { class: "bing-ic" }, "🌄"), el("small", {}, t("bingOn"))));
+		}
+		$("bingWalls").replaceChildren(...items);
+		const cr = $("bingCredit");
+		cr.hidden = !rec;
+		if (rec) cr.replaceChildren("📷 ", rec.link && /^https:\/\//.test(rec.link) ? el("a", { href: rec.link, target: "_blank", rel: "noopener" }, rec.title || rec.copyright) : (rec.title || ""), rec.copyright ? el("span", {}, " · " + rec.copyright) : null);
+		// Look for today's picture in the background; draw again if a new one came.
+		if (allowed && !renderBing.busy) {
+			renderBing.busy = true;
+			Themes.bingRefresh().then((n) => { if (n && rec && n.key !== rec.key) renderThemeGrid(); }).catch(() => {}).finally(() => { renderBing.busy = false; });
+		}
+	}
+	async function slideToggle(id) {
+		const was = Themes.wallSet();
+		const s = Themes.toggleInSet(id, !was.includes(id));
+		// The first picture of a set: turn the rotation on (each new tab) and show something from the set.
+		if (s.length && Themes.rotation() === "off") Themes.rotation("tab");
+		if (s.length === 1 && was.length === 0 && Themes.activeWall() !== id) await Themes.useWall(id);
+		renderThemeGrid();
+	}
+	$("wallOrder").addEventListener("change", (e) => Themes.order(e.target.value));
+	$("slideMine").addEventListener("click", async () => {
+		const own = (await Themes.walls()).map((w) => w.id);
+		Themes.setWallSet([...Themes.wallSet(), ...own]);
+		if (Themes.rotation() === "off") Themes.rotation("tab");
+		renderThemeGrid();
+	});
+	$("slideBuiltin").addEventListener("click", () => {
+		Themes.setWallSet([...Themes.wallSet(), ...Themes.BUILTIN.map((w) => w.id)]);
+		if (Themes.rotation() === "off") Themes.rotation("tab");
+		renderThemeGrid();
+	});
+	$("slideClear").addEventListener("click", () => { Themes.setWallSet([]); renderThemeGrid(); });
+	$("wallRemove").addEventListener("click", () => {
+		Themes.setWallpaper(null);
+		localStorage.removeItem("hamyar_wall_id");
+		Themes.setWallSet([]);
+		Themes.rotation("off");
+		Store.setSetting("wallBuiltin", "");
+		renderThemeGrid();
+	});
 	$("wallInput").addEventListener("change", async (e) => {
 		const files = [...e.target.files];
 		e.target.value = "";
