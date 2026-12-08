@@ -92,6 +92,8 @@
 	addEventListener("resize", () => !$("tour").hidden && place());
 	H.onRefresh(() => !$("tour").hidden && draw());
 	(window.hamyarReady || Promise.resolve()).then(() => {
-		if (!ls("kamyar_tour_done") && !(H.setupPending && H.setupPending())) setTimeout(start, 600);
+		// The first-run setup comes first and starts the tour itself. Read its mark directly: setup.js may not have
+		// run yet when the data is ready on a slow computer (scripts still loading), and then the tour opened over it.
+		if (!ls("kamyar_tour_done") && ls("kamyar_setup_done")) setTimeout(start, 600);
 	});
 })();

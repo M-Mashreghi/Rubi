@@ -600,7 +600,9 @@ function i18nParity() {
 		const profileTop = document.querySelector(".rail.rail-2").firstElementChild.id === "profileBtn";
 		await wait(100);
 		const shown = (n) => n && n.getClientRects().length > 0;
-		const folded = shown(document.querySelector(".rail:not(.rail-2) .rail-logo")) && !shown(document.getElementById("settingsBtn")) && shown(document.getElementById("profileBtn")) && !shown(document.getElementById("briefBtn"));
+		const foldParts = [shown(document.querySelector(".rail:not(.rail-2) .rail-logo")), !shown(document.getElementById("settingsBtn")), shown(document.getElementById("profileBtn")), !shown(document.getElementById("briefBtn")), document.querySelector(".rail.rail-2").className, Math.round(r0.left), innerWidth];
+		window.__foldParts = foldParts;
+		const folded = foldParts.slice(0, 4).every(Boolean);
 		document.getElementById("profileBtn").click();
 		document.querySelector(".rail:not(.rail-2) .rail-logo").click();
 		await wait(100);
@@ -621,7 +623,7 @@ function i18nParity() {
 		await Store.setSetting("avatar", "");
 		return [ownButton, folded, back, profile, masked, unmasked, railTop, profileTop];
 	});
-	check("the profile picture has its own button, both bars fold to the logo and the picture and open again, and lists can be masked", rails.every(Boolean), rails);
+	check("the profile picture has its own button, both bars fold to the logo and the picture and open again, and lists can be masked", rails.every(Boolean), rails.every(Boolean) ? rails : [rails, await page.evaluate(() => window.__foldParts)]);
 	const calHist = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		document.querySelector('[data-go="home"]')?.click();
