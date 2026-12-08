@@ -425,6 +425,17 @@ html.has-wall .voice-status { color: #fff; }
 .wall-add { aspect-ratio: 16 / 10; border: 2px dashed var(--border); border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .wall-add small { font-size: 11px; }
 .wall-add:hover { border-color: var(--accent); color: var(--accent); }
+/* rotation set: the ✓ in a thumbnail's corner */
+.wall-set { position: absolute; top: 4px; inset-inline-start: 4px; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 0.85); background: rgb(0 0 0 / 0.4); color: transparent; cursor: pointer; font-size: 12px; font-weight: 800; line-height: 1; display: grid; place-items: center; padding: 0; opacity: 0; transition: opacity 0.15s, background 0.15s; }
+.wall-th:hover .wall-set, .wall-set:focus-visible { opacity: 1; color: rgb(255 255 255 / 0.7); }
+.wall-set.on { opacity: 1; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.wall-th.in-set:not(.on) { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.wall-badge { position: absolute; bottom: 4px; inset-inline-start: 4px; padding: 1px 7px; border-radius: 999px; background: rgb(0 0 0 / 0.6); color: #fff; font-size: 10.5px; pointer-events: none; }
+.bing-add .bing-ic { font-size: 22px; }
+.bing-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.slide-card { margin: 10px 0 6px; }
+.slide-card h4 { margin: 0; }
+.slide-tools { align-items: center; gap: 6px; }
 .rot-row { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .setting .rot-row select { width: auto; padding: 4px 8px; }
 .board-bulk { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }

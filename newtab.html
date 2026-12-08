@@ -712,6 +712,38 @@
 				</section>
 
 				<section class="set-sec" data-sec="background" hidden>
+					<h4 data-i18n="bingTitle"></h4>
+					<p class="muted small" data-i18n="bingHint"></p>
+					<div id="bingWalls" class="wall-grid builtin bing-grid"></div>
+					<p id="bingCredit" class="muted small bing-credit" hidden></p>
+					<div class="set-card slide-card">
+						<h4 data-i18n="slideTitle"></h4>
+						<p class="muted small" data-i18n="slideHint"></p>
+						<div class="row wrap">
+							<label class="rot-row"><span data-i18n="wallRotate"></span>
+								<select id="wallRotate">
+									<option value="off" data-i18n="rotOff"></option>
+									<option value="tab" data-i18n="rotTab"></option>
+									<option value="h1" data-i18n="rotH1"></option>
+									<option value="h4" data-i18n="rotH4"></option>
+									<option value="h12" data-i18n="rotH12"></option>
+									<option value="d1" data-i18n="rotD1"></option>
+								</select>
+							</label>
+							<label class="rot-row"><span data-i18n="slideOrder"></span>
+								<select id="wallOrder">
+									<option value="seq" data-i18n="slideSeq"></option>
+									<option value="rand" data-i18n="slideRand"></option>
+								</select>
+							</label>
+						</div>
+						<div class="row wrap slide-tools">
+							<span id="slideInfo" class="small"></span><span class="grow"></span>
+							<button id="slideMine" class="btn btn-ghost small" type="button" data-i18n="slideMine"></button>
+							<button id="slideBuiltin" class="btn btn-ghost small" type="button" data-i18n="slideBuiltin"></button>
+							<button id="slideClear" class="btn btn-ghost small" type="button" data-i18n="slideClear"></button>
+						</div>
+					</div>
 					<h4 data-i18n="colorWalls"></h4>
 					<div id="colorWalls" class="wall-grid colors"></div>
 					<h4 data-i18n="builtinWalls"></h4>
@@ -722,16 +754,6 @@
 					<input id="wallInput" type="file" accept="image/*" multiple hidden />
 					<div class="row wrap">
 						<button id="wallRemove" class="btn btn-ghost small" type="button" data-i18n="noWallpaper"></button>
-						<label class="rot-row"><span data-i18n="wallRotate"></span>
-							<select id="wallRotate">
-								<option value="off" data-i18n="rotOff"></option>
-								<option value="tab" data-i18n="rotTab"></option>
-								<option value="h1" data-i18n="rotH1"></option>
-								<option value="h4" data-i18n="rotH4"></option>
-								<option value="h12" data-i18n="rotH12"></option>
-								<option value="d1" data-i18n="rotD1"></option>
-							</select>
-						</label>
 					</div>
 					<h4 data-i18n="videoBg"></h4>
 					<label class="drop-box"><input id="videoInput" type="file" accept="video/mp4,video/webm,video/*" hidden /><span class="drop-ic">⬆️</span><strong data-i18n="uploadVideo"></strong><small class="muted" data-i18n="videoHint"></small></label>
