@@ -76,7 +76,8 @@
 		ls("kamyar_tour_done", "1");
 	}
 	H.startTour = start;
-	H.tourOpen = () => !$("tour").hidden;
+	// The tour or the first-run setup is on screen: pop-ups (morning brief, weekly summary…) wait.
+	H.tourOpen = () => !$("tour").hidden || !$("setup").hidden;
 	$("tourNext").addEventListener("click", () => (i < STEPS.length - 1 ? (i++, draw()) : end()));
 	$("tourPrev").addEventListener("click", () => i > 0 && (i--, draw()));
 	$("tourSkip").addEventListener("click", end);

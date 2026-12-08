@@ -81,7 +81,20 @@ function i18nParity() {
 	await page.fill('#setupBody input[type="text"]', "Sam");
 	await page.click("#setupNext"); // you → city
 	await page.click("#setupNext"); // city → look
-	await page.click("#setupNext"); // look → boxes
+	await page.click('#setupBody .font-card >> nth=1');
+	check("setup look step: colour mode, main colour, font and page size, saved at once", await page.evaluate(() => document.querySelectorAll("#setupBody .circle-opt").length >= 11 && document.querySelectorAll("#setupBody .scale-chip").length >= 5 && H.setting("font", "") === Themes.FONT_LIST[1][0]));
+	await page.click("#setupNext"); // look → background
+	await page.click('#setupBody .wall-set >> nth=0');
+	await page.click('#setupBody .wall-set >> nth=2');
+	await page.waitForTimeout(700);
+	const bgStep = await page.evaluate(() => [document.getElementById("setupBody").dataset.step === "background", Themes.wallSet().length === 2, Themes.rotation() === "tab", Themes.hasWall(),
+		(H.setting("wallPrefs", {}) || {}).set?.length === 2, !!document.querySelector("#setupBody .bing-add, #setupBody .setup-wt img"), !!document.querySelector("#setupBody .wall-add")]);
+	check("setup background step: ✓ builds a rotating set that turns rotation on and is saved with the synced settings; Bing and own pictures are offered", bgStep.every(Boolean), bgStep);
+	await page.click("#setupNext"); // background → calendar
+	await page.click('#setupBody .setup-langs >> nth=0 >> .setup-chip >> nth=1');
+	check("setup calendar step: main calendar and the Google Calendar link", await page.evaluate(() => H.setting("calendar", "") === "gregory" && !!document.querySelector('#setupBody input[type="url"]')));
+	await page.evaluate(() => Store.setSetting("calendar", undefined)); // back to the language's own calendar
+	await page.click("#setupNext"); // calendar → boxes
 	check("prayer reminder starts off in setup", await page.evaluate(() => [...document.querySelectorAll("#setupBody .manage-item")].some((x) => /prayer|نماز/i.test(x.textContent) && !x.querySelector("input").checked)));
 	await page.click("#setupNext"); // boxes → site flag
 	check("site flag is offered in setup and starts off", await page.evaluate(() => document.getElementById("setupBody").dataset.step === "flag" && !H.setting("siteFlag", false)));
@@ -525,6 +538,26 @@ function i18nParity() {
 		return [!!m.items.c1, st.badges.a === 5 && st.badges.b === 6 && st.badges.z === 90, st.funStats.gamesPlayed === 40 && st.funStats.lastVisit === "2026-12-01", st.tunes.length === 1 && st.pet.kind === "fox"];
 	});
 	check("restoring a backup on a new computer keeps letters, older settings, tunes, every badge and the larger counts", bk.every(Boolean), bk);
+	const loc = await page.evaluate(async () => {
+		// a backup's computer-only part: focus history and sites, calendar links, layout choices, ready-made wallpaper
+		await chrome.storage.local.set({ kamyar_pomo_log: { "2026-01-02": 1 } });
+		await H.restoreLocal({ storage: { kamyar_pomo_log: { "2026-01-01": 3, "2026-01-02": 5, bad: 9 }, kamyar_focus: { on: true, sites: ["example.org"] }, rubi_ical_urls: ["https://calendar.google.com/calendar/ical/a%40b.com/private-x/basic.ics", "https://evil.example/x.ics"] },
+			prefs: { rubi_rails: '{"main":true,"side":false}', hamyar_wall_id: "c-sky", evil_key: "x" } });
+		const st = await chrome.storage.local.get(["kamyar_pomo_log", "kamyar_focus", "rubi_ical_urls"]);
+		const ok = [st.kamyar_pomo_log["2026-01-01"] === 3 && st.kamyar_pomo_log["2026-01-02"] === 5 && !st.kamyar_pomo_log.bad, st.kamyar_focus.sites.includes("example.org") && !st.kamyar_focus.on,
+			st.rubi_ical_urls.length === 1, localStorage.getItem("rubi_rails").includes('"main":true') && localStorage.getItem("evil_key") === null];
+		localStorage.setItem("rubi_rails", '{"main":false,"side":false}');
+		await chrome.storage.local.set({ rubi_ical_urls: [], kamyar_focus: { on: false, sites: [] } });
+		// background choices from another computer: newer ones are taken, this computer's own pictures stay in the set
+		Themes.setWallSet(["w-own1"]);
+		await new Promise((r) => setTimeout(r, 600));
+		Store.setSetting("wallPrefs", { rotate: "h4", order: "rand", set: ["b-misty-village", "w-other"], dim: 50 });
+		await new Promise((r) => setTimeout(r, 300));
+		ok.push(Themes.rotation() === "h4" && Themes.order() === "rand" && Themes.dim() === 50 && Themes.wallSet().join() === "b-misty-village,w-own1");
+		Themes.setWallSet([]); Themes.rotation("off"); Themes.order("seq"); Themes.setDim(35);
+		return ok;
+	});
+	check("a backup also brings focus history and sites, calendar links and layout choices (only known keys), and background choices travel between computers", loc.every(Boolean), loc);
 	const bd = await page.evaluate(() => {
 		const L = Badges.LIST, ids = new Set(L.map((b) => b[0]));
 		const words = ["fa", "en", "fr", "de"].every((l) => L.every((b) => I18n.strings[l]["bd_" + b[0]] && I18n.strings[l]["bdd_" + b[2]]));

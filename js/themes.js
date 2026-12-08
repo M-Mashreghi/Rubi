@@ -254,9 +254,11 @@
 		if (hover != null) ls("hamyar_box_ah", String(hover));
 		applyWallpaper();
 	}
+	const dim = () => Number(ls("hamyar_wall_dim") || 35);
 	function setDim(pct) {
 		ls("hamyar_wall_dim", String(pct));
 		applyWallpaper();
+		syncPrefs();
 	}
 
 	/* ---------- wallpaper collection (IndexedDB) with rotation ---------- */
@@ -390,6 +392,7 @@
 	function setWallSet(ids) {
 		ls("hamyar_wall_set", ids && ids.length ? JSON.stringify([...new Set(ids)]) : null);
 		ls("hamyar_wall_bag", null);
+		syncPrefs();
 	}
 	function toggleInSet(id, on) {
 		const s = wallSet().filter((x) => x !== id);
@@ -397,7 +400,50 @@
 		setWallSet(s);
 		return s;
 	}
-	const order = (v) => (v === undefined ? (ls("hamyar_wall_order") === "rand" ? "rand" : "seq") : (ls("hamyar_wall_order", v === "rand" ? "rand" : null), ls("hamyar_wall_bag", null)));
+	function order(v) {
+		if (v === undefined) return ls("hamyar_wall_order") === "rand" ? "rand" : "seq";
+		ls("hamyar_wall_order", v === "rand" ? "rand" : null);
+		ls("hamyar_wall_bag", null);
+		syncPrefs();
+	}
+	function rotation(v) {
+		if (v === undefined) return ROTATE[ls("hamyar_wall_rotate")] != null ? ls("hamyar_wall_rotate") : "off";
+		ls("hamyar_wall_rotate", ROTATE[v] && v !== "off" ? v : null);
+		syncPrefs();
+	}
+
+	/* ---------- background choices that travel with the data ----------
+	 * The pictures stay on each computer, but the rotation, its order, the chosen set and the dimming are kept in
+	 * the synced settings (wallPrefs), so another computer and a restored backup get the same choices. */
+	const SHARED = /^([bc]-|bing$)/; // ready-made pictures, colours and Bing exist on every computer
+	const prefs = () => ({ rotate: rotation(), order: order(), set: wallSet(), dim: dim() });
+	let prefsTimer = 0;
+	function syncPrefs() {
+		clearTimeout(prefsTimer);
+		// Sliders send many changes; save once they stop.
+		prefsTimer = setTimeout(() => {
+			if (!window.Store) return;
+			ls("hamyar_wall_prefs_at", String(Date.now()));
+			Store.setSetting("wallPrefs", prefs());
+		}, 400);
+	}
+	/** Takes the choices saved on another computer (or in a backup) when they are newer than this computer's. */
+	function takePrefs(p, at) {
+		if (!p || typeof p !== "object" || !(at > Number(ls("hamyar_wall_prefs_at") || 0))) return false;
+		ls("hamyar_wall_prefs_at", String(at));
+		const cur = prefs();
+		let changed = false;
+		if (ROTATE[p.rotate] != null && p.rotate !== cur.rotate) { ls("hamyar_wall_rotate", p.rotate === "off" ? null : p.rotate); changed = true; }
+		if ((p.order === "rand" || p.order === "seq") && p.order !== cur.order) { ls("hamyar_wall_order", p.order === "rand" ? "rand" : null); changed = true; }
+		if (Array.isArray(p.set)) {
+			// pictures of another computer are left out; this computer's own pictures in its set stay
+			const next = [...new Set([...p.set.filter((id) => typeof id === "string" && SHARED.test(id)), ...cur.set.filter((id) => !SHARED.test(id))])];
+			if (next.join() !== cur.set.join()) { ls("hamyar_wall_set", next.length ? JSON.stringify(next) : null); ls("hamyar_wall_bag", null); changed = true; }
+		}
+		if (Number.isFinite(p.dim) && p.dim !== cur.dim) { ls("hamyar_wall_dim", String(Math.max(0, Math.min(80, p.dim)))); changed = true; }
+		if (changed) applyWallpaper();
+		return changed;
+	}
 
 	async function useWall(id) {
 		if (id === "bing") {
@@ -468,8 +514,8 @@
 		} catch (e) {}
 	}
 
-	window.Themes = { list, byId, apply, applyWallpaper, readWallpaper, setWallpaper, setDim, boxAlpha, setBoxAlpha, hasWall: () => !!ls("hamyar_wall"), hasVideo: () => ls("hamyar_video") === "1", setVideo, getVideo, dim: () => Number(ls("hamyar_wall_dim") || 35),
+	window.Themes = { list, byId, apply, applyWallpaper, readWallpaper, setWallpaper, setDim, boxAlpha, setBoxAlpha, hasWall: () => !!ls("hamyar_wall"), hasVideo: () => ls("hamyar_video") === "1", setVideo, getVideo, dim,
 		applyFont, FONTS, FONT_LIST, isDay, walls, addWall, removeWall, useWall, BUILTIN, colors, rotate, ROTATE,
-		rotation: (v) => (v === undefined ? ls("hamyar_wall_rotate") || "off" : ls("hamyar_wall_rotate", v)), activeWall: () => ls("hamyar_wall_id"),
+		rotation, activeWall: () => ls("hamyar_wall_id"), prefs, takePrefs, SHARED,
 		order, wallSet, setWallSet, toggleInSet, getBing, bingList, bingAllowed, bingAsk, bingRefresh, saveBing, BING };
 })();

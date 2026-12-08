@@ -173,6 +173,10 @@
 	const LATIN = new Set(["inter", "lora", "jetbrains", "roboto", "opensans", "montserrat", "poppins", "lato", "nunito", "garamond", "playfair", "fira", "jost"]);
 	// French- and German-flavoured fonts show off their accents.
 	const SAMPLE = { garamond: "Café · Été 123", playfair: "Château · Aa 123", fira: "Grüße · Straße 123", jost: "Größe · Über 123" };
+	const SCALES = ["auto", "0.8", "0.9", "1", "1.1", "1.25", "1.5", "1.75", "2"];
+	const fontLabel = (id, name) => ({ system: t("fontSystem"), serif: t("fontSerif"), mono: t("fontMono") })[id] || name;
+	// The first-run setup draws the same choices.
+	H.lookParts = { MODES, ACCENTS, LATIN, SAMPLE, SCALES, fontLabel };
 	function renderTheme() {
 		const cur = setting("theme", "dark");
 		$("modeRow").replaceChildren(...MODES.map(([id, cls]) => {
@@ -186,7 +190,6 @@
 				el("span", { class: "circle", style: `background:${hex}` }, acc === hex ? "✓" : ""), el("small", {}, t("c_" + name)))));
 		const font = setting("font", "vazir");
 		const ai = $("accentInput"); if (ai && /^#[0-9a-f]{6}$/.test(acc)) ai.value = acc;
-		const fontLabel = (id, name) => ({ system: t("fontSystem"), serif: t("fontSerif"), mono: t("fontMono") })[id] || name;
 		if (!$("fontSelect").options.length) $("fontSelect").replaceChildren(...Themes.FONT_LIST.map(([id, , name]) => el("option", { value: id }, fontLabel(id, name))));
 		$("fontSelect").value = font;
 		$("fontGrid").replaceChildren(...Themes.FONT_LIST.map(([id, fam, name]) =>
@@ -197,9 +200,8 @@
 	/* ---------- page size (this screen only) ---------- */
 	function renderScale() {
 		const cur = UiScale.get();
-		const opts = ["auto", "0.8", "0.9", "1", "1.1", "1.25", "1.5", "1.75", "2"];
 		const pct = (v) => H.num(Math.round(parseFloat(v) * 100)) + (I18n.lang === "fa" ? "٪" : "%");
-		$("scaleRow").replaceChildren(...opts.map((v) => el("button", { type: "button", class: "chip-s scale-chip" + (cur === v ? " on" : ""), onclick: () => { UiScale.set(v); renderScale(); } },
+		$("scaleRow").replaceChildren(...SCALES.map((v) => el("button", { type: "button", class: "chip-s scale-chip" + (cur === v ? " on" : ""), onclick: () => { UiScale.set(v); renderScale(); } },
 			v === "auto" ? t("uiScaleAuto", { n: pct(UiScale.auto()) }) : pct(v))));
 	}
 	addEventListener("rubi-scale", () => $("settingsDialog").open && renderScale());

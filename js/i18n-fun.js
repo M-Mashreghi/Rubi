@@ -1,4 +1,4 @@
-/* Translations for the fun features (fun page, today in history, celebrations, sayings, badges, games, pet,
+/* Translations for the fun features (fun page, today in history, celebrations, sayings, badges, games,
  * sky and horoscope, voice changer, camera background). Added to the main table in js/i18n.js. */
 (function () {
 	"use strict";

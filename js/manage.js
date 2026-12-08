@@ -91,6 +91,8 @@
 		$("manageDialog").showModal();
 	}
 	H.openManage = open;
+	// The first-run setup shows the same switches.
+	H.manageParts = { ICON, RAIL, FEATS, sw, featOn, setFeat, setWidget };
 	$("manageBtn").addEventListener("click", open);
 	$("manageBtnSet").addEventListener("click", open);
 	$("manageAllOn").addEventListener("click", () => {

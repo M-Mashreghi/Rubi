@@ -111,7 +111,7 @@
 				dot.style.background = ICAL_COLORS[i % ICAL_COLORS.length];
 				const name = document.createElement("span");
 				name.className = "grow";
-				name.textContent = (icsCache.get(u) && ICal.name(icsCache.get(u).text)) || t("icalCal", { n: i + 1 });
+				name.textContent = GCal.icalName(u, i);
 				const rm = document.createElement("button");
 				rm.type = "button";
 				rm.className = "link-btn";
@@ -129,14 +129,10 @@
 		}
 	};
 
-	$("icalAdd").addEventListener("click", async () => {
-		const btn = $("icalAdd");
-		const url = ICal.normalizeUrl($("icalUrl").value);
-		if (!url) {
-			$("settingsMsg").textContent = t("icalBad");
-			return;
-		}
-		btn.disabled = true;
+	/** Adds a calendar from its secret iCal address. Returns the message to show (and ok). Used by Settings and the first-run setup. */
+	GCal.addIcal = async function (raw) {
+		const url = ICal.normalizeUrl(raw);
+		if (!url) return { ok: false, msg: t("icalBad") };
 		try {
 			// Reading calendar.google.com needs the browser's OK once (asked only for that one site).
 			const ok = chrome.permissions ? await chrome.permissions.request({ origins: [ICAL_ORIGIN] }).catch(() => false) : true;
@@ -146,15 +142,22 @@
 			const urls = await icalUrls();
 			if (!urls.includes(url)) await chrome.storage.local.set({ [ICAL_KEY]: [...urls, url] });
 			cache.clear();
-			$("settingsMsg").textContent = t("icalOk");
 			Cal.render();
+			return { ok: true, msg: t("icalOk") };
 		} catch (e) {
 			const m = String((e && e.message) || e);
-			$("settingsMsg").textContent = /iCal (401|403|404)/.test(m) ? t("icalDenied") : t("connectFailed", { msg: m.slice(0, 120) });
-		} finally {
-			btn.disabled = false;
-			GCal.renderSettings();
+			return { ok: false, msg: /iCal (401|403|404)/.test(m) ? t("icalDenied") : t("connectFailed", { msg: m.slice(0, 120) }) };
 		}
+	};
+	GCal.icalUrls = icalUrls;
+	GCal.icalName = (u, i) => (icsCache.get(u) && ICal.name(icsCache.get(u).text)) || t("icalCal", { n: i + 1 });
+
+	$("icalAdd").addEventListener("click", async () => {
+		const btn = $("icalAdd");
+		btn.disabled = true;
+		$("settingsMsg").textContent = (await GCal.addIcal($("icalUrl").value)).msg;
+		btn.disabled = false;
+		GCal.renderSettings();
 	});
 
 	$("gcalBtn").addEventListener("click", async () => {
