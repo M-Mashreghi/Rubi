@@ -962,9 +962,10 @@
 		$("settingsMsg").textContent = "";
 		renderWidgetToggles();
 		renderChromeSyncInfo();
+		// Open at once; the Drive and Google Calendar lines fill in when their state has been read.
+		if (!$("settingsDialog").open) $("settingsDialog").showModal();
 		await renderDriveInfo();
 		if (window.GCal) await GCal.renderSettings();
-		$("settingsDialog").showModal();
 	});
 	$("nameInput").addEventListener("change", (e) => Store.setSetting("name", e.target.value.trim()));
 	$("langSelect").addEventListener("change", (e) => Store.setSetting("lang", e.target.value));
