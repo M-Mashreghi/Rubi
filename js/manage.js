@@ -40,7 +40,7 @@
 	}
 	H.setSiteFlag = setSiteFlag;
 
-	const ICON = { calendar: "📅", weather: "⛅", rates: "💱", prayer: "🕌", daily: "📝", tools: "🧰", habits: "✅", expenses: "💳", sounds: "🎧", alerts: "🔔", snippets: "📋", pomodoro: "🍅", focusStats: "📊", care: "💧", goals: "🎯", journal: "🙏", worldclock: "🌍", football: "⚽", trip: "⏳" };
+	const ICON = { calendar: "📅", weather: "⛅", rates: "💱", prayer: "🕌", daily: "📝", tools: "🧰", habits: "✅", expenses: "💳", sounds: "🎧", alerts: "🔔", snippets: "📋", pomodoro: "🍅", focusStats: "📊", care: "💧", goals: "🎯", journal: "🙏", worldclock: "🌍", football: "⚽", trip: "⏳", history: "📜" };
 
 	/* ---------- ✕ on each box ---------- */
 	function hide(w) {

@@ -277,7 +277,7 @@
 			x.onerror = () => rej(x.error);
 		});
 	}
-	const walls = () => tx("readonly", (st) => st.getAll()).then((a) => (a || []).filter((x) => x.kind !== "video").sort((x, y) => x.at - y.at));
+	const walls = () => tx("readonly", (st) => st.getAll()).then((a) => (a || []).filter((x) => !x.kind).sort((x, y) => x.at - y.at));
 	/* Video background: one video, stored on this device only. */
 	async function setVideo(blob) {
 		if (blob) {
@@ -326,7 +326,87 @@
 		});
 		return COLORS;
 	}
+	/* ---------- Bing picture of the day ----------
+	 * Bing shows a new photo every day. Its list (today and the 7 days before) is read from bing.com,
+	 * and today's picture is kept on this device (IndexedDB), so a new tab never waits for the network.
+	 * Reading bing.com needs the person's permission once (an optional host permission). */
+	const BING = "https://www.bing.com";
+	const BING_PERM = { origins: [BING + "/*"] };
+	const bingMkt = () => ({ fr: "fr-FR", de: "de-DE" })[document.documentElement.lang] || "en-US";
+	const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+	const bingList = () => { try { return JSON.parse(ls("hamyar_bing_list") || "[]"); } catch { return []; } };
+	const getBing = () => tx("readonly", (st) => st.get("bing")).catch(() => null);
+	const bingAllowed = () => (globalThis.chrome?.permissions ? chrome.permissions.contains(BING_PERM).catch(() => false) : Promise.resolve(false));
+	/** Asks once for bing.com (must run from a click). */
+	async function bingAsk() {
+		if (await bingAllowed()) return true;
+		try { return await chrome.permissions.request(BING_PERM); } catch { return false; }
+	}
+	function blobToData(b) {
+		return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+	}
+	async function bingImage(urlbase) {
+		const r = await fetch(BING + urlbase + "_1920x1080.jpg");
+		if (!r.ok) throw new Error("bing " + r.status);
+		return blobToData(await r.blob());
+	}
+	/** Reads the list of recent Bing pictures and keeps today's one. Returns the stored picture, or null. */
+	let bingBusy = null;
+	function bingRefresh(force) {
+		return (bingBusy ||= (async () => {
+			if (!(await bingAllowed())) return null;
+			const have = await getBing();
+			const last = Number(ls("hamyar_bing_check") || 0);
+			// Look again when the day changed, and at most every 3 hours (Bing changes its picture at different hours per country).
+			if (!force && have && have.day === today() && Date.now() - last < 3 * 3600e3) return have;
+			const r = await fetch(BING + "/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=" + bingMkt());
+			if (!r.ok) throw new Error("bing " + r.status);
+			const imgs = ((await r.json()).images || []).filter((x) => x && x.urlbase);
+			if (!imgs.length) return have;
+			ls("hamyar_bing_check", String(Date.now()));
+			const list = imgs.map((x) => ({ key: x.startdate || x.hsh, urlbase: x.urlbase, title: x.title || "", copyright: x.copyright || "", link: x.copyrightlink || "" }));
+			ls("hamyar_bing_list", JSON.stringify(list));
+			const top = list[0];
+			if (have && have.key === top.key) {
+				if (have.day !== today()) await tx("readwrite", (st) => st.put({ ...have, day: today() }));
+				return have;
+			}
+			const data = await bingImage(top.urlbase);
+			const rec = { id: "bing", kind: "bing", data, key: top.key, title: top.title, copyright: top.copyright, link: top.link, day: today(), at: Date.now() };
+			await tx("readwrite", (st) => st.put(rec));
+			// Showing Bing right now: the new picture takes its place at once.
+			if (ls("hamyar_wall_id") === "bing") setWallpaper(data);
+			return rec;
+		})().finally(() => { bingBusy = null; }));
+	}
+	/** Saves one of the earlier Bing pictures into "My pictures". */
+	async function saveBing(urlbase) {
+		if (!(await bingAsk())) return null;
+		return addWall(await bingImage(urlbase));
+	}
+
+	/* ---------- the rotation set: chosen pictures that take turns ---------- */
+	const wallSet = () => { try { const a = JSON.parse(ls("hamyar_wall_set") || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
+	function setWallSet(ids) {
+		ls("hamyar_wall_set", ids && ids.length ? JSON.stringify([...new Set(ids)]) : null);
+		ls("hamyar_wall_bag", null);
+	}
+	function toggleInSet(id, on) {
+		const s = wallSet().filter((x) => x !== id);
+		if (on) s.push(id);
+		setWallSet(s);
+		return s;
+	}
+	const order = (v) => (v === undefined ? (ls("hamyar_wall_order") === "rand" ? "rand" : "seq") : (ls("hamyar_wall_order", v === "rand" ? "rand" : null), ls("hamyar_wall_bag", null)));
+
 	async function useWall(id) {
+		if (id === "bing") {
+			const b = (await getBing()) || (await bingRefresh(true).catch(() => null));
+			if (!b) return false;
+			ls("hamyar_wall_id", "bing");
+			ls("hamyar_wall_at", String(Date.now()));
+			return setWallpaper(b.data);
+		}
 		const w = BUILTIN.find((x) => x.id === id) || (id.startsWith("c-") && colors().find((x) => x.id === id)) || (await walls()).find((x) => x.id === id);
 		if (!w) return false;
 		ls("hamyar_wall_id", id);
@@ -339,29 +419,57 @@
 		if (cur.startsWith("b-") && !BUILTIN.some((x) => x.id === cur)) setTimeout(() => useWall("b-misty-village").catch(() => {}), 0);
 	}
 	const ROTATE = { off: 0, tab: 1, h1: 3600e3, h4: 4 * 3600e3, h12: 12 * 3600e3, d1: 24 * 3600e3 };
-	/** Moves to the next wallpaper in the collection when the chosen interval has passed. */
+	/** Moves to the next wallpaper when the chosen interval has passed: in the order of the set, or at random
+	 * (every picture once before any comes again). The next picture is prepared for the next tab. */
 	async function rotate() {
 		const every = ROTATE[ls("hamyar_wall_rotate") || "off"];
-		if (!every || !ls("hamyar_wall")) return;
+		const set = wallSet();
+		// Bing, when shown or in the set, is checked for today's picture first.
+		if (ls("hamyar_wall_id") === "bing" || set.includes("bing")) await bingRefresh().catch(() => {});
+		if (!every || (!ls("hamyar_wall") && !set.length)) return;
 		const last = Number(ls("hamyar_wall_at") || 0);
 		if (every > 1 && Date.now() - last < every) return;
-		// Own pictures rotate among themselves; otherwise the ready-made ones join in.
 		const own = await walls();
 		const cur = ls("hamyar_wall_id") || "";
-		if (cur.startsWith("c-")) return;
-		const list = own.length >= 2 && !cur.startsWith("b-") ? own : [...BUILTIN, ...own];
-		if (list.length < 2) return;
-		// The next picture is prepared for the next tab, so this one doesn't flash from one wallpaper to another.
-		const i = list.findIndex((w) => w.id === ls("hamyar_wall_id"));
-		const next = list[(i + 1) % list.length];
+		let list;
+		if (set.length) {
+			const bing = set.includes("bing") ? await getBing() : null;
+			const all = [...BUILTIN, ...own, ...(bing ? [bing] : [])];
+			list = set.map((id) => all.find((w) => w.id === id)).filter(Boolean);
+		} else {
+			// No set chosen: own pictures rotate among themselves; otherwise the ready-made ones join in.
+			if (cur.startsWith("c-") || cur === "bing") return;
+			list = own.length >= 2 && !cur.startsWith("b-") ? own : [...BUILTIN, ...own];
+		}
+		if (!list.length || (list.length < 2 && list[0].id === cur)) return;
+		let next;
+		if (order() === "rand" && list.length > 2) {
+			let bag = [];
+			try { bag = JSON.parse(ls("hamyar_wall_bag") || "[]"); } catch {}
+			bag = bag.filter((id) => id !== cur && list.some((w) => w.id === id));
+			if (!bag.length) {
+				bag = list.map((w) => w.id).filter((id) => id !== cur);
+				for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+			}
+			const id = bag.shift();
+			ls("hamyar_wall_bag", JSON.stringify(bag));
+			next = list.find((w) => w.id === id);
+		} else {
+			const i = list.findIndex((w) => w.id === cur);
+			next = list[(i + 1) % list.length];
+		}
+		if (!next) return;
 		try {
 			localStorage.setItem("hamyar_wall", next.data);
 			ls("hamyar_wall_id", next.id);
 			ls("hamyar_wall_at", String(Date.now()));
+			// Nothing was shown yet: show it now rather than on the next tab.
+			if (!document.documentElement.classList.contains("has-wall")) applyWallpaper();
 		} catch (e) {}
 	}
 
 	window.Themes = { list, byId, apply, applyWallpaper, readWallpaper, setWallpaper, setDim, boxAlpha, setBoxAlpha, hasWall: () => !!ls("hamyar_wall"), hasVideo: () => ls("hamyar_video") === "1", setVideo, getVideo, dim: () => Number(ls("hamyar_wall_dim") || 35),
 		applyFont, FONTS, FONT_LIST, isDay, walls, addWall, removeWall, useWall, BUILTIN, colors, rotate, ROTATE,
-		rotation: (v) => (v === undefined ? ls("hamyar_wall_rotate") || "off" : ls("hamyar_wall_rotate", v)), activeWall: () => ls("hamyar_wall_id") };
+		rotation: (v) => (v === undefined ? ls("hamyar_wall_rotate") || "off" : ls("hamyar_wall_rotate", v)), activeWall: () => ls("hamyar_wall_id"),
+		order, wallSet, setWallSet, toggleInSet, getBing, bingList, bingAllowed, bingAsk, bingRefresh, saveBing, BING };
 })();

@@ -1,7 +1,7 @@
 **روبی | دستیار هوشمند همه‌جانبه‌ی شما** · *Rubi | Your all-in-one smart assistant*
 
 اولین نسخه‌ی عمومی روبی: تب جدید شخصی برای کروم، بدون تبلیغ و بدون ردیابی.
-The first public release of Rubi, a personal new-tab page for Chrome with no ads and no tracking.
+The first public release of Rubi, a personal new-tab page for Chrome (and now Firefox) with no ads and no tracking.
 
 ### نصب · Install
 1. فایل `Rubi-v{VERSION}.zip` را از پایین همین صفحه دانلود و از حالت فشرده خارج کنید.
@@ -11,9 +11,14 @@ The first public release of Rubi, a personal new-tab page for Chrome with no ads
 3. **Load unpacked** ← پوشه‌ی `Rubi` را انتخاب کنید.
    Click **Load unpacked** and choose the `Rubi` folder.
 
+**فایرفاکس:** فایل `Rubi-v{VERSION}-firefox.zip` را در `about:debugging#/runtime/this-firefox` ← Load Temporary Add-on… باز کنید. · **Firefox:** open `Rubi-v{VERSION}-firefox.zip` in `about:debugging#/runtime/this-firefox` → Load Temporary Add-on….
+
 راهنمای کامل و انتقال از دستیار در [README](https://github.com/M-Mashreghi/Rubi#نصب) است. Full guide and Dastyar import: [README](https://github.com/M-Mashreghi/Rubi#install).
 
 ### تازه‌های این نسخه · New in this version
+- **۵.۲.۰** — 📜 کارت تازه‌ی «در چنین روزی» زیر کارها و یادداشت‌ها، همراه با روزی که در تقویم انتخاب می‌کنید؛ 📅 جدول تقویم دلنشین‌تر؛ ↔️ نوارهای کناری با کشیدن به سمت لبه جمع می‌شوند (دکمه‌ی جمع کردن برداشته شد) و جمع‌شده در گوشه‌ی بالا می‌نشینند؛ 👤 عکس پروفایل بالای نوار دوم؛ 🙈 حالت پنهان فقط تار می‌کند؛ 🧭 آموزش این‌ها را هم نشان می‌دهد · A new "On this day" card under tasks and notes that follows the day you pick in the calendar; a softer calendar; drag a side bar to its edge to fold it (no more fold button), folded bars sit in the top corners; the profile picture is at the top of the second bar; the mask only blurs; the tour shows all this
+- **۵.۱.۰** — 👤 عکس پروفایل با دکمه‌ی جدا روی نوار دوم؛ ↔️ نوارهای کناری جمع‌شونده (جمع‌شده: لوگوی روبی و عکس پروفایل)؛ 🙈 حالت پنهان برای کارها، یادداشت‌ها و «بعداً بخوانم» · Profile picture on its own button on the second bar; folding side bars (folded: Rubi's logo and your picture); a mask for tasks, notes and read-later
+- **۵.۰.۰** — 🐾 حیوان خانگی سه‌بعدی با ۲۲ حرکت (پشتک، چرخ، غلت، رقص، روی دو پا، دست تکان دادن، خمیازه، سُر خوردن و …) که سرش را به سمت موس می‌چرخاند و با قدم واقعی راه می‌رود؛ 🏅 ۷۹ نشان (۳۹ نشان تازه)؛ 🌐 آوردن سایت‌ها از صفحه‌ی اصلی کروم، اج و فایرفاکس، بوکمارک‌ها یا فایل بوکمارک؛ 📷 تنظیمات کامل دوربین در تنظیمات › پس‌زمینه؛ 🖥️ نمایش درست روی مانیتورهای 2K، 4K و عریض با «اندازه‌ی صفحه»؛ 🎁 پنجره‌ی «چه خبر؟» بعد از هر به‌روزرسانی؛ 💾 پشتیبان امن‌تر که روی کامپیوتر تازه هیچ نشان یا آماری را پاک نمی‌کند؛ 🦊 نسخه‌ی فایرفاکس · A 3D pet with 22 moves that turns its head to your pointer and walks with real steps; 79 badges (39 new); bring your sites from Chrome's, Edge's and Firefox's new-tab page, bookmarks or a bookmarks file; full camera settings in Settings › Background; fits 2K, 4K and ultrawide screens with a page size setting; a What's new window after each update; safer backups that never wipe a badge or count on a new computer; and a Firefox add-on
 - **۴.۷.۰** — 🌦️ آب‌وهوای زنده پشت صفحه (باران، برف، طوفان، مه، ابر و شب پرستاره با ماه واقعی)؛ 🎼 آهنگ‌ساز کوچک: سنتور، پیانو و نی با کیبورد در دستگاه‌های ایرانی با ربع‌پرده، با ضبط و ذخیره‌ی WAV · Live weather scene behind the page from the real weather (rain, snow, storm, fog, clouds, starry night with the real moon), and a little composer: santour, piano and ney from the keyboard in the Persian dastgahs with quarter tones, record and save as WAV
 - **۴.۶.۰** — 💌 کپسول زمان: نامه به خودِ آینده که تا روز انتخابی مهر و موم می‌ماند و در گوگل درایو پشتیبان دارد؛ 🔮 فال تاروت، فال قهوه از عکس فنجان و توپ جادویی؛ 🧘 تمرین تنفس با دایره‌ی متحرک و صدای ملایم · Time capsule letters to your future self (sealed until their day, backed up to Google Drive), tarot, coffee-cup reading from a photo and a magic ball, and a breathing exercise with a soft sound
 - **۴.۵.۰** — 🔭 آسمان شب (ماه، ماه کامل و نو، بارش‌های شهابی و گرفتگی‌ها)؛ ✨ برج و طالع روزانه با سال حیوانی ایرانی؛ 🎭 تغییر صدا با ۱۵ افکت (ربات، دختر، مرد، هیولا، گربه، آدم فضایی، غار، …)؛ 📷 پس‌زمینه‌ی زنده با دوربین (پیش‌فرض خاموش، فقط محلی) · Night sky (moon phases, meteor showers, eclipses), star sign and daily horoscope with the Persian animal year, a voice changer with 15 effects, and an opt-in live camera background that stays on your computer

@@ -125,7 +125,7 @@
 			const widgets = () => setting("widgets", {}) || {};
 			const care = () => setting("care", {}) || {};
 			const salat = () => setting("salat", {}) || {};
-			const ICON = { calendar: "📅", weather: "⛅", rates: "💱", prayer: "🕌", daily: "📝", tools: "🧰", habits: "✅", expenses: "💳", sounds: "🎧", alerts: "🔔", snippets: "📋", pomodoro: "🍅", focusStats: "📊", care: "💧", goals: "🎯", journal: "🙏", worldclock: "🌍", football: "⚽", trip: "⏳" };
+			const ICON = { calendar: "📅", weather: "⛅", rates: "💱", prayer: "🕌", daily: "📝", tools: "🧰", habits: "✅", expenses: "💳", sounds: "🎧", alerts: "🔔", snippets: "📋", pomodoro: "🍅", focusStats: "📊", care: "💧", goals: "🎯", journal: "🙏", worldclock: "🌍", football: "⚽", trip: "⏳", history: "📜" };
 			return [
 				...head("setupBoxesT", "setupBoxesText"),
 				el("div", { class: "manage-grid setup-grid" }, ...H.WIDGETS.map((w) => sw(ICON[w] || "▫️", H.widgetLabel[w], H.widgetOn(w), (on) => Store.setSetting("widgets", { ...widgets(), [w]: on })))),

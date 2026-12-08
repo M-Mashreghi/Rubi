@@ -202,15 +202,16 @@
 		const run = !!kind && !document.hidden;
 		cv.hidden = !kind;
 		document.documentElement.dataset.wxScene = kind;
-		if (!kind) { scene = null; cancelAnimationFrame(raf); raf = 0; cx.clearRect(0, 0, W, Hh); return; }
+		if (!kind) { scene = null; cancelAnimationFrame(raf); raf = 0; cx.clearRect(0, 0, W, Hh); refreshCard(); return; }
 		if (!scene || scene.kind !== kind || scene.level !== c.level) { scene = build(kind); scene.level = c.level; }
-		if (reduce.matches && !preview) { cancelAnimationFrame(raf); raf = 0; last = 0; frame(performance.now()); frame(performance.now() + 40); cancelAnimationFrame(raf); raf = 0; return; }
+		if (reduce.matches && !preview) { cancelAnimationFrame(raf); raf = 0; last = 0; frame(performance.now()); frame(performance.now() + 40); cancelAnimationFrame(raf); raf = 0; refreshCard(); return; }
 		if (run && !raf) { last = 0; raf = requestAnimationFrame(frame); }
 		if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
 		refreshCard();
 	}
 	function try_(kind) {
 		preview = kind;
+		H.bump("wxTry");
 		clearTimeout(try_.t);
 		apply();
 		try_.t = setTimeout(() => { preview = null; apply(); refreshCard(); }, 12000);

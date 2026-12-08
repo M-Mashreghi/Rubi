@@ -33,7 +33,7 @@
 		const panel = document.querySelector(".side-panel");
 		const home = document.querySelector(".col-c");
 		if (v === "plan" && panel.parentNode !== $("planSide")) $("planSide").append(panel);
-		else if (v !== "plan" && panel.parentNode !== home) home.append(panel);
+		else if (v !== "plan" && panel.parentNode !== home) home.prepend(panel);
 		if (v === "plan") Plan.show();
 		if (v === "apps" && window.Services) Services.render();
 		if (v === "apps") Services.render();
@@ -161,10 +161,7 @@
 	function favicon(url) {
 		const b = Brands.find(url);
 		if (b) return "icons/brands/" + b[0];
-		const u = new URL(chrome.runtime.getURL("/_favicon/"));
-		u.searchParams.set("pageUrl", url);
-		u.searchParams.set("size", "32");
-		return u.toString();
+		return Compat.favicon(url, 32);
 	}
 	function drawEngine() {
 		const id = H.ENGINES[setting("engine", "google")] ? setting("engine", "google") : "google";

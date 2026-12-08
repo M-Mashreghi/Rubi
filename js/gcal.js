@@ -10,7 +10,7 @@
 	const TTL = 10 * 60 * 1000;
 
 	async function token(interactive) {
-		const r = await chrome.identity.getAuthToken({ interactive, scopes: [SCOPE] });
+		const r = await Compat.identity.getAuthToken({ interactive, scopes: [SCOPE] });
 		const tok = typeof r === "string" ? r : r && r.token;
 		if (!tok) throw new Error("no-token");
 		return tok;
@@ -19,7 +19,7 @@
 		const tok = await token(false);
 		const res = await fetch(url, { headers: { Authorization: "Bearer " + tok } });
 		if (res.status === 401 && !retried) {
-			await chrome.identity.removeCachedAuthToken({ token: tok });
+			await Compat.identity.removeCachedAuthToken({ token: tok });
 			return get(url, true);
 		}
 		if (!res.ok) throw new Error("Calendar " + res.status);
@@ -71,7 +71,7 @@
 			if (await GCal.isOn()) {
 				try {
 					const tok = await token(false);
-					await chrome.identity.removeCachedAuthToken({ token: tok });
+					await Compat.identity.removeCachedAuthToken({ token: tok });
 				} catch {}
 				await chrome.storage.local.set({ [KEY]: false });
 			} else {

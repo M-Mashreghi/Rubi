@@ -30,10 +30,13 @@
 		Chimes.play(c, m.id, m.vol);
 		setTimeout(() => c.close(), 6000);
 	}
-	chrome.runtime.onMessage.addListener((m) => {
+	function handle(m) {
 		if (m && m.target === "kamyar-offscreen" && m.type === "sounds") apply(m.state);
 		if (m && m.target === "kamyar-offscreen" && m.type === "welcome") welcome(m);
-	});
+	}
+	chrome.runtime.onMessage.addListener(handle);
+	// In Firefox this file runs in the background page itself, which calls it directly.
+	if (!chrome.offscreen && !document.title) window.RubiOffscreen = { handle };
 	chrome.runtime.sendMessage({ type: "kamyar-sounds-get" }).then(apply).catch(() => {});
 	window.addEventListener("unload", () => clearInterval(timer));
 })();

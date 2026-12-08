@@ -126,7 +126,9 @@
 	const STORE = "https://chromewebstore.google.com/detail/ohpaebogaegajgcgeemadkdinfohpemp";
 	const fromStore = !!(globalThis.chrome?.runtime?.getManifest && chrome.runtime.getManifest().update_url);
 	const updX = (key) => el("button", { type: "button", class: "care-x", title: t("close"), "aria-label": t("close"), onclick: () => { try { localStorage.setItem("kamyar_upd_dismissed", key); } catch {} dismissed = key; $("updateBar").hidden = true; } }, "✕");
+	let lastUpd = null;
 	function drawUpdate(u) {
+		lastUpd = u;
 		const bar = $("updateBar");
 		if (u && u.store && u.ready) {
 			// Store copy: the new version is downloaded; one click restarts Rubi into it.
@@ -179,6 +181,9 @@
 			if (c.kamyar_update) drawUpdate(c.kamyar_update.newValue);
 		});
 	H.onRefresh(draw);
+	// the version line and the update bar follow a language change
+	let updLang = I18n.lang;
+	H.onRefresh(() => { if (I18n.lang !== updLang) { updLang = I18n.lang; drawUpdate(lastUpd); } });
 	(window.hamyarReady || Promise.resolve()).then(async () => {
 		if (hasLocal()) {
 			const s = await chrome.storage.local.get(["kamyar_water", "kamyar_update", "kamyar_whatsnew"]);
@@ -187,7 +192,9 @@
 			// After an update, say so once.
 			if (s.kamyar_whatsnew) {
 				chrome.storage.local.remove("kamyar_whatsnew");
-				toast(t("updDone", { v: s.kamyar_whatsnew }), { label: t("updWhatsNew"), run: () => window.open("https://github.com/M-Mashreghi/Rubi/releases", "_blank", "noopener") });
+				const w = typeof s.kamyar_whatsnew === "string" ? { v: s.kamyar_whatsnew, from: "" } : s.kamyar_whatsnew;
+				// a moment after the page settles, so it doesn't fight the morning brief
+				setTimeout(() => { if (!(window.WhatsNew && WhatsNew.show(w.from, w.v))) toast(t("updDone", { v: w.v })); }, 1200);
 			}
 		} else drawUpdate(null);
 		draw();

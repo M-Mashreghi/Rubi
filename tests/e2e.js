@@ -43,6 +43,8 @@ function i18nParity() {
 		if (u.includes("air-quality-api.open-meteo.com")) return r.fulfill({ json: { current: { us_aqi: 42, pm2_5: 8 } } });
 		if (u.includes("api.open-meteo.com")) return r.fulfill({ json: { current: { temperature_2m: 20, apparent_temperature: 19, relative_humidity_2m: 40, weather_code: 0, is_day: 1, wind_speed_10m: 5 }, daily: { time: ["2026-01-01"], weather_code: [0], temperature_2m_max: [22], temperature_2m_min: [10], sunrise: ["2026-01-01T07:00"], sunset: ["2026-01-01T17:00"] } } });
 		if (u.includes("translate.googleapis.com")) return r.fulfill({ json: [[["Hello", "سلام"]], null, "fa"] });
+		if (u.includes("bing.com/HPImageArchive")) return r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { images: [...Array(8)].map((_, i) => ({ startdate: String(20261208 - i), urlbase: "/th?id=OHR.Test" + i, title: "Test place " + i, copyright: "© Test", copyrightlink: "https://www.bing.com/search?q=test" })) } });
+		if (u.includes("bing.com/th?id=")) return r.fulfill({ headers: { "access-control-allow-origin": "*" }, contentType: "image/jpeg", body: fs.readFileSync(path.join(EXT, "wallpapers/thumbs/lake-sunset.jpg")) });
 		if (u.includes("thesportsdb.com")) return r.fulfill({ json: { teams: [{ idTeam: "1", strTeam: "Test FC", strSport: "Soccer" }], results: [], events: [] } });
 		return r.abort();
 	});
@@ -398,14 +400,15 @@ function i18nParity() {
 		await wait(100);
 		document.querySelectorAll(".pet-kind")[2].click();
 		document.querySelector("#petDialog .dialog-actions .btn:not(.btn-ghost)").click();
-		await wait(300);
-		const home = document.querySelector("#petHome .pet-svg.parrot");
+		await wait(1200);
+		// 3D when WebGL works, the flat picture otherwise
+		const home = Pet.is3d ? document.querySelector("#petHome canvas.pet-3d") : document.querySelector("#petHome .pet-svg.parrot");
 		const before = Pet.stats().xp;
 		await Store.add("todo", { text: "pet test", done: true, doneAt: Date.now() });
 		await wait(300);
 		const grew = Pet.stats().xp === before + 10;
 		const bubble = !document.querySelector("#petHome .pet-bubble").hidden;
-		const tricked = Object.keys(PetFx.TRICKS).length === 8 && !!Pet.show("flip") === false && document.querySelector("#petHome .pet-body").classList.contains("tr-flip");
+		const tricked = Object.keys(PetFx.TRICKS).length === 8 && !!Pet.show("flip") === false && (Pet.is3d || document.querySelector("#petHome .pet-body").classList.contains("tr-flip"));
 		Pet.feed();
 		await wait(100);
 		const fed = Date.now() - H.setting("pet", {}).fed < 5000;
@@ -414,6 +417,26 @@ function i18nParity() {
 		return [offFirst, asked, !!home, grew, bubble, tricked, fed, !document.getElementById("petHome"), !Pet.invite()];
 	});
 	check("the pet is off until asked, can be adopted, grows with a finished task, reacts, does its own tricks, eats and can be turned off", pet.every(Boolean), pet);
+	const pet3 = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		await Store.setSetting("pet", { ...H.setting("pet", {}), on: true, kind: "penguin", look: "3d" });
+		await wait(1500);
+		const mounted = Pet.is3d && !!document.querySelector("#petHome canvas.pet-3d") && document.querySelector("#petHome canvas.pet-3d").width > 0;
+		const kinds = Object.keys(Pet3D.MOVES).length === 8 && Object.values(Pet3D.MOVES).every((m) => m.length >= 8 && m.every((x) => Pet3D.LEN[x]));
+		const all = [...new Set(Object.values(Pet3D.MOVES).flat())];
+		const named = all.length >= 22 && ["fa", "en", "fr", "de"].every((l) => all.every((m) => I18n.strings[l]["petMv_" + m]));
+		Pet.show("slide"); await wait(300); Pet.walk(); await wait(300);
+		H.openPet(); await wait(200);
+		const chips = document.querySelectorAll("#petDialog .pet-moves .chip").length === Pet3D.MOVES.penguin.length;
+		document.getElementById("petDialog").close();
+		await Store.setSetting("pet", { ...H.setting("pet", {}), look: "flat" });
+		await wait(300);
+		const flat = !Pet.is3d && !!document.querySelector("#petHome .pet-svg.penguin") && !document.querySelector("#petHome canvas");
+		await Store.setSetting("pet", { ...H.setting("pet", {}), on: false, look: "3d" });
+		await wait(200);
+		return [mounted, kinds, named, chips, flat, !document.querySelector("canvas.pet-3d:not(.pet-big canvas)") || !document.getElementById("petHome")];
+	});
+	check("the 3D pet shows up, every animal has its own moves in 4 languages, it walks, and the flat look still works", pet3.every(Boolean), pet3);
 	const sky = await page.evaluate(() => {
 		const m = Sky.moonSvg(0.25);
 		const ev = Sky.events(new Date(2026, 10, 27, 12));
@@ -529,6 +552,141 @@ function i18nParity() {
 	check("the composer plays a dastgah from the keyboard (quarter tones included), records, keeps and saves a WAV", cmp.every(Boolean), cmp);
 	await page.evaluate(() => { Fx.clear(); document.querySelectorAll(".care-card").forEach((c) => c.remove()); H.showView("home"); });
 
+	const bk = await page.evaluate(() => {
+		// a backup from an old computer, restored on a new one that already has a day of its own
+		const old = { items: { c1: { id: "c1", type: "capsule", text: "Dear future me", openAt: "2030-01-01", updatedAt: 10 } }, settings: { updatedAt: 10, _t: { badges: 10, funStats: 10, tunes: 10, pet: 10 }, badges: { a: 5, b: 6 }, funStats: { gamesPlayed: 40, lastVisit: "2026-01-01" }, tunes: [{ id: "t" }], pet: { on: true, kind: "fox" } } };
+		const fresh = { items: {}, settings: { updatedAt: 99, _t: { badges: 99, funStats: 99 }, badges: { a: 50, z: 90 }, funStats: { gamesPlayed: 1, lastVisit: "2026-12-01" } } };
+		const m = Store.merge(fresh, old), st = m.settings;
+		return [!!m.items.c1, st.badges.a === 5 && st.badges.b === 6 && st.badges.z === 90, st.funStats.gamesPlayed === 40 && st.funStats.lastVisit === "2026-12-01", st.tunes.length === 1 && st.pet.kind === "fox"];
+	});
+	check("restoring a backup on a new computer keeps letters, pet, tunes, every badge and the larger counts", bk.every(Boolean), bk);
+	const bd = await page.evaluate(() => {
+		const L = Badges.LIST, ids = new Set(L.map((b) => b[0]));
+		const words = ["fa", "en", "fr", "de"].every((l) => L.every((b) => I18n.strings[l]["bd_" + b[0]] && I18n.strings[l]["bdd_" + b[2]]));
+		return [L.length === 79, ids.size === L.length, L.every((b) => typeof Badges.M[b[2]]() === "number"), words];
+	});
+	check("79 badges, each with a counter and a name and line in 4 languages", bd.every(Boolean), bd);
+	const ib = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		H.openBrowserImport();
+		await wait(100);
+		const chips = document.querySelectorAll("#importBmDialog .ib-chip").length === 3;
+		document.querySelector('#importBmDialog .ib-chip[data-src="ntp"]').click();
+		const snippet = document.getElementById("ibNtpCode").value.includes("shadowRoot") && /new-tab-page|newtab|about:home/.test(document.getElementById("ibNtpUrl").textContent);
+		const paste = (text) => { const a = document.getElementById("ibNtpPaste"); a.value = text; a.dispatchEvent(new Event("input")); };
+		paste(JSON.stringify({ source: "newtab", sites: [{ title: "Digikala", url: "https://www.digikala.com/" }, { title: "Wiki", url: "https://fa.wikipedia.org/" }] }));
+		await wait(50);
+		paste('<DL><p><DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Bar</H3><DL><p><DT><A HREF="https://news.ycombinator.com/">HN</A><DT><H3>Work</H3><DL><p><DT><A HREF="https://linear.app/">Linear</A></DL><p></DL><p></DL>');
+		await wait(50);
+		const listed = document.querySelectorAll("#ibList .ib-row").length === 4 && document.querySelectorAll("#ibList .ib-row input:checked").length >= 2;
+		document.querySelectorAll("#ibList .ib-row input:not(:checked)").forEach((c) => c.click());
+		document.getElementById("ibAdd").click();
+		await wait(200);
+		const bm = Store.list("bookmark"), byUrl = (u) => bm.find((b) => b.url === u);
+		const work = Store.list("folder").find((f) => f.title === "Work");
+		return [chips, snippet, listed, !!byUrl("https://www.digikala.com/") && !byUrl("https://www.digikala.com/").folder, !!work && byUrl("https://linear.app/")?.folder === work.id, !!byUrl("https://news.ycombinator.com/") && !byUrl("https://news.ycombinator.com/").folder];
+	});
+	check("sites come over from a browser's new-tab shortcuts and from a bookmarks file, with their folders", ib.every(Boolean), ib);
+	const rails = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+		H.showView("home");
+		await Store.setSetting("avatar", "avatars/girl-2.svg");
+		await wait(100);
+		const ownButton = !!document.querySelector("#profileBtn img") && !document.querySelector("#settingsBtn img");
+		document.querySelector('.rail-grip[data-fold="main"]').click();
+		// fold the second bar by dragging it toward its screen edge
+		const bar = document.querySelector(".rail.rail-2"), r0 = bar.getBoundingClientRect(), out = r0.left > innerWidth / 2 ? 1 : -1;
+		const pe = (type, x) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 7, clientX: x, clientY: r0.top + 200 }));
+		pe("pointerdown", r0.left + 20); for (let k = 1; k <= 6; k++) pe("pointermove", r0.left + 20 + out * k * 15); pe("pointerup", r0.left + 20 + out * 90);
+		const profileTop = document.querySelector(".rail.rail-2").firstElementChild.id === "profileBtn";
+		await wait(100);
+		const shown = (n) => n && n.getClientRects().length > 0;
+		const folded = shown(document.querySelector(".rail:not(.rail-2) .rail-logo")) && !shown(document.getElementById("settingsBtn")) && shown(document.getElementById("profileBtn")) && !shown(document.getElementById("briefBtn"));
+		document.getElementById("profileBtn").click();
+		document.querySelector(".rail:not(.rail-2) .rail-logo").click();
+		await wait(100);
+		const back = shown(document.getElementById("settingsBtn")) && shown(document.getElementById("briefBtn"));
+		document.getElementById("profileBtn").click();
+		await wait(200);
+		const profile = document.getElementById("settingsDialog").open && document.querySelector(".set-tab.active")?.dataset.sec === "profile";
+		document.getElementById("settingsDialog").close();
+		document.querySelector('.side-tab[data-side="note"]').click();
+		document.getElementById("sideMask").click();
+		await wait(50);
+		const masked = !document.querySelector(".mask-cover") && getComputedStyle(document.getElementById("noteList")).filter.includes("blur") && JSON.parse(localStorage.getItem("rubi_mask")).note === true;
+		document.getElementById("sideMask").click();
+		await wait(50);
+		const unmasked = !getComputedStyle(document.getElementById("noteList")).filter.includes("blur");
+		const railTop = (() => { document.querySelector('.rail-grip[data-fold="main"]').click(); const r = document.querySelector(".rail:not(.rail-2)").getBoundingClientRect(); window.Rails.setFold("main", false); return r.top < 60; })();
+		document.querySelector('.side-tab[data-side="todo"]').click();
+		await Store.setSetting("avatar", "");
+		return [ownButton, folded, back, profile, masked, unmasked, railTop, profileTop];
+	});
+	check("the profile picture has its own button, both bars fold to the logo and the picture and open again, and lists can be masked", rails.every(Boolean), rails);
+	const calHist = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		document.querySelector('[data-go="home"]')?.click();
+		document.querySelector('#calGrid .cal-day[data-day$="-12-25"]')?.click();
+		await wait(400);
+		const box = document.querySelector(".col-c #histCard");
+		const items = box ? box.querySelectorAll(".ch-item").length : 0;
+		box?.querySelector(".ch-more").click();
+		await wait(300);
+		const opened = !!document.getElementById("histDialog")?.open;
+		document.getElementById("histDialog")?.close();
+		const tour = ["tourFoldT", "tourFold", "tourMaskT", "tourMask", "calHistTitle", "calHistMore", "calHistOpen"].every((k) => ["fa", "en", "fr", "de"].every((l) => I18n.strings[l][k]));
+		return [!!box, items > 0 && items <= 4, opened, tour];
+	});
+	check("the home calendar shows 'on this day' for the chosen day and opens the full page; tour has the fold and mask steps", calHist.every(Boolean), calHist);
+	const walls = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		const T = window.Themes, q = (s) => document.querySelector(s);
+		// The browser's permission prompt can't be answered in a test, so it says yes here.
+		chrome.permissions.contains = chrome.permissions.request = async () => true;
+		H.settingsSection("background");
+		await wait(300);
+		q("#bingWalls .bing-add").click();
+		await wait(1200);
+		const bing = [T.activeWall() === "bing", (localStorage.getItem("hamyar_wall") || "").startsWith("data:image/jpeg"), document.querySelectorAll("#bingWalls .wall-th").length === 8, !q("#bingCredit").hidden && q("#bingCredit").textContent.includes("Test place 0")];
+		// Rotation set: two ready-made pictures picked with the ✓, then at random every picture comes once.
+		T.setWallSet([]); T.rotation("off");
+		const ids = T.BUILTIN.slice(0, 3).map((w) => w.id);
+		document.querySelectorAll("#builtinWalls .wall-set")[0].click();
+		await wait(200);
+		document.querySelectorAll("#builtinWalls .wall-set")[1].click();
+		await wait(200);
+		document.querySelectorAll("#builtinWalls .wall-set")[2].click();
+		await wait(200);
+		const picked = [JSON.stringify(T.wallSet()) === JSON.stringify(ids), T.rotation() === "tab", q("#slideInfo").textContent.length > 0, document.querySelectorAll("#builtinWalls .wall-set.on").length === 3];
+		T.order("rand");
+		// Random draws from a shuffled bag: never the same picture twice in a row, and all of them within 4 tabs.
+		const seen = new Set();
+		let prev = T.activeWall(), repeat = false;
+		for (let i = 0; i < 4; i++) { await T.rotate(); repeat ||= T.activeWall() === prev; prev = T.activeWall(); seen.add(prev); }
+		const rand = [seen.size === 3 && !repeat, [...seen].every((x) => ids.includes(x))];
+		T.order("seq");
+		await T.useWall(ids[0]);
+		const seq = [];
+		for (let i = 0; i < 3; i++) { await T.rotate(); seq.push(T.activeWall()); }
+		const inOrder = JSON.stringify(seq) === JSON.stringify([ids[1], ids[2], ids[0]]);
+		// Bing's picture can be in the set too.
+		T.setWallSet([ids[0], "bing"]);
+		await T.useWall(ids[0]);
+		await T.rotate();
+		const bingInSet = T.activeWall() === "bing" && localStorage.getItem("hamyar_wall").startsWith("data:image/jpeg");
+		// An earlier Bing day goes into My pictures.
+		const before = (await T.walls()).length;
+		document.querySelectorAll("#bingWalls .wall-th .wall-pick")[2].click();
+		await wait(800);
+		const saved = (await T.walls()).length === before + 1;
+		// "No wallpaper" now clears everything.
+		q("#wallRemove").click();
+		await wait(200);
+		const off = !T.hasWall() && !T.wallSet().length && T.rotation() === "off" && !document.documentElement.classList.contains("has-wall");
+		return [...bing, ...picked, ...rand, inOrder, bingInSet, saved, off];
+	});
+	check("Bing picture of the day, a rotating set picked with ✓ (random and in order), Bing in the set, saving an earlier day, and 'No wallpaper'", walls.every(Boolean), walls);
 	check("no page errors", errors.length === 0, errors);
 	await ctx.close();
 	console.log(`\n${passed} passed, ${failed} failed`);

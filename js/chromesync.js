@@ -86,7 +86,7 @@
 		/** Read the copy in the Google account and merge it into the local data. */
 		async pull() {
 			try {
-				const info = await chrome.identity.getProfileUserInfo({ accountStatus: "ANY" }).catch(() => ({}));
+				const info = await Compat.identity.getProfileUserInfo({ accountStatus: "ANY" }).catch(() => ({}));
 				status = { ...status, email: (info && info.email) || "" };
 				const remote = await read();
 				if (remote) {

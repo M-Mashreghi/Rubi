@@ -52,7 +52,25 @@
 		pet: () => st().petLevel || 0,
 		voice: () => st().voice || 0,
 		astro: () => st().astroDays || 0,
-		notes: () => Store.list("note").length
+		notes: () => Store.list("note").length,
+		// 5.0.0
+		capsules: () => st().capsules || 0,
+		capOpened: () => st().capOpened || 0,
+		tarot: () => st().tarot || 0,
+		coffee: () => st().coffee || 0,
+		ball: () => st().ball || 0,
+		breaths: () => st().breaths || 0,
+		tunes: () => st().tunes || 0,
+		wxTry: () => st().wxTry || 0,
+		camOn: () => st().camOn || 0,
+		petFeeds: () => st().petFeeds || 0,
+		sizdah: () => st().cele_sizdah || 0,
+		newyear: () => st().cele_newyear || 0,
+		focusDay: () => Math.max(0, ...Object.values(pomo)),
+		// how many different fun things were tried at least once
+		explorer: () => ["fal", "story", "gamesPlayed", "voice", "astroDays", "capsules", "tarot", "coffee", "ball", "breaths", "tunes", "wxTry", "camOn", "petFeeds"].filter((k) => (st()[k] || 0) > 0).length,
+		// badges earned, not counting the collector badges themselves
+		collector: () => Object.keys(earned()).filter((k) => !k.startsWith("all") && LIST.some((b) => b[0] === k)).length
 	};
 	// [id, icon, metric, goal, tier 0 bronze · 1 silver · 2 gold]
 	const LIST = [
@@ -72,11 +90,27 @@
 		["early", "🌅", "early", 1, 0], ["owl", "🦉", "owl", 1, 0],
 		["pet5", "🐾", "pet", 5, 1], ["pet10", "🐾", "pet", 10, 2],
 		["voice", "🎙️", "voice", 1, 0], ["astro7", "🔭", "astro", 7, 0],
-		["notes20", "🗒️", "notes", 20, 0]
+		["notes20", "🗒️", "notes", 20, 0], ["notes100", "🗒️", "notes", 100, 2],
+		// 5.0.0
+		["pomo500", "🍅", "focusTotal", 500, 2], ["fal300", "🔮", "fal", 300, 2], ["task1", "✅", "tasks", 1, 0],
+		["visit365", "📅", "visits", 365, 2], ["hist100", "📜", "hist", 100, 2], ["story50", "📸", "story", 50, 2],
+		["day4", "⚡", "focusDay", 4, 0], ["day8", "⚡", "focusDay", 8, 2],
+		["cap1", "💌", "capsules", 1, 0], ["cap5", "💌", "capsules", 5, 1], ["capOpen", "📬", "capOpened", 1, 1],
+		["tarot7", "🃏", "tarot", 7, 0], ["tarot30", "🃏", "tarot", 30, 1], ["coffee1", "☕", "coffee", 1, 0], ["coffee10", "☕", "coffee", 10, 1], ["ball20", "🎱", "ball", 20, 0],
+		["breathe1", "🧘", "breaths", 1, 0], ["breathe10", "🧘", "breaths", 10, 1], ["breathe50", "🧘", "breaths", 50, 2],
+		["tune1", "🎼", "tunes", 1, 0], ["tune10", "🎼", "tunes", 10, 1],
+		["wx", "🌦️", "wxTry", 1, 0], ["cam", "📷", "camOn", 1, 0],
+		["games50", "🎮", "games", 50, 1], ["games200", "🎮", "games", 200, 2], ["snake35", "🐍", "snake", 35, 1], ["t1024", "🧩", "t2048", 1024, 1],
+		["pet3", "🐾", "pet", 3, 0], ["pet20", "🐾", "pet", 20, 2], ["feed30", "🦴", "petFeeds", 30, 1],
+		["voice20", "🎙️", "voice", 20, 1], ["astro30", "🔭", "astro", 30, 1],
+		["sizdah", "🌿", "sizdah", 1, 1], ["newyear", "🎆", "newyear", 1, 1],
+		["explore6", "🧭", "explorer", 6, 1], ["explore14", "🧭", "explorer", 14, 2],
+		["all25", "🏆", "collector", 25, 1], ["all60", "🏆", "collector", 60, 2]
 	];
 	const TIER = [["#cd7f32", "#f4c39a", "#8a4f1e"], ["#a8b3c2", "#f1f5f9", "#64748b"], ["#f5b301", "#fff3b0", "#b45309"]];
 	const name = (id) => t("bd_" + id);
-	const desc = (b) => t("bdd_" + b[2], { n: num(b[3]) });
+	// a badge can have its own line (bdi_<id>), e.g. "your first task" instead of "1 tasks done"
+	const desc = (b) => t(I18n.strings.en["bdi_" + b[0]] ? "bdi_" + b[0] : "bdd_" + b[2], { n: num(b[3]) });
 
 	/* ---------- daily bookkeeping: days with Rubi open, early bird and night owl ---------- */
 	function daily() {
@@ -142,17 +176,18 @@
 				m.append(el("small", { class: "badge-when" }, H.fmtDate(new Date(have[b[0]]), H.calOrder()[0], false)));
 				m.append(el("button", { type: "button", class: "link-btn small", onclick: () => shareBadge(b) }, "📤 " + t("bdShare")));
 			} else m.append(el("div", { class: "badge-bar", title: num(v) + " / " + num(b[3]) }, el("i", { style: `width:${Math.round((v / b[3]) * 100)}%` })), el("small", { class: "badge-prog" }, num(v) + " / " + num(b[3])));
-			return [got, m];
+			return [got, m, got ? have[b[0]] : v / b[3]];
 		});
 		const list = full ? items : items.filter(([g]) => g).slice(-6).concat(items.filter(([g]) => !g).slice(0, Math.max(0, 6 - items.filter(([g]) => g).slice(-6).length)));
-		return el("div", { class: "badge-grid" + (full ? " full" : "") }, ...list.sort((a, b) => b[0] - a[0]).map(([, m]) => m));
+		return el("div", { class: "badge-grid" + (full ? " full" : "") }, // earned first (newest first), then the ones closest to being earned
+		...list.sort((a, b) => b[0] - a[0] || b[2] - a[2]).map(([, m]) => m));
 	}
 	function dlg() {
 		let d = $("badgeDialog");
 		if (!d) {
 			d = el("dialog", { id: "badgeDialog", class: "dialog badge-dlg" },
 				el("div", { class: "dialog-body" },
-					el("div", { class: "page-head" }, el("h3", {}, "🏅 " + t("bdTitle")), el("span", { id: "bdCount", class: "muted small" }), el("span", { class: "grow" }), el("button", { class: "icon-btn small", type: "button", title: t("close"), onclick: () => d.close() }, "✕")),
+					el("div", { class: "page-head" }, el("h3", { id: "bdHead" }, "🏅 " + t("bdTitle")), el("span", { id: "bdCount", class: "muted small" }), el("span", { class: "grow" }), el("button", { class: "icon-btn small", type: "button", title: t("close"), onclick: () => d.close() }, "✕")),
 					el("div", { id: "badgeBody", class: "badge-body" })));
 			d.addEventListener("click", (e) => e.target === d && d.close());
 			document.body.append(d);
@@ -161,6 +196,7 @@
 	}
 	function open() {
 		const d = dlg();
+		$("bdHead").textContent = "🏅 " + t("bdTitle");
 		$("badgeBody").replaceChildren(grid(true));
 		$("bdCount").textContent = " · " + t("bdCount", { n: num(Object.keys(earned()).filter((k) => LIST.some((b) => b[0] === k)).length), all: num(LIST.length) });
 		if (!d.open) d.showModal();
