@@ -330,7 +330,7 @@ function i18nParity() {
 	console.log("Fun page");
 	await page.evaluate(() => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.getElementById("celebrate")?.remove(); });
 	await page.click('.rail-btn[data-go="fun"]');
-	check("fun page opens with its cards", await page.evaluate(() => !document.getElementById("viewFun").hidden && ["history", "saying", "cele", "badges", "games", "pet", "sky", "astro", "voice", "cam", "capsule", "fortune", "breathe", "wxscene", "composer"].every((id) => document.getElementById("fun-" + id))));
+	check("fun page opens with its cards", await page.evaluate(() => !document.getElementById("viewFun").hidden && ["history", "saying", "cele", "badges", "games", "sky", "astro", "voice", "cam", "capsule", "fortune", "breathe", "wxscene", "composer"].every((id) => document.getElementById("fun-" + id))));
 	const hist = await page.evaluate(async () => {
 		H.openHistory(new Date(2026, 10, 27, 12));
 		await new Promise((r) => setTimeout(r, 200));
@@ -395,53 +395,13 @@ function i18nParity() {
 		return [lockedFirst, lockShown, BreakGames.open(), invited, played, moving];
 	});
 	check("break games stay locked until a focus session ends, then open and invite, and 2048 and Snake play", games.every(Boolean), games);
-	const pet = await page.evaluate(async () => {
-		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-		const offFirst = !document.getElementById("petHome") && !(H.setting("pet", {}) || {}).on;
-		localStorage.removeItem("rubi_pet_asked"); await Store.setSetting("petAsked", false);
-		document.querySelectorAll("dialog[open]").forEach((d) => d.close());
-		const asked = Pet.invite() && !!document.querySelector(".care-card.pet-ask");
-		document.querySelector(".pet-ask .btn:not(.btn-ghost)").click();
-		await wait(100);
-		document.querySelectorAll(".pet-kind")[2].click();
-		document.querySelector("#petDialog .dialog-actions .btn:not(.btn-ghost)").click();
-		await wait(1200);
-		// 3D when WebGL works, the flat picture otherwise
-		const home = Pet.is3d ? document.querySelector("#petHome canvas.pet-3d") : document.querySelector("#petHome .pet-svg.parrot");
-		const before = Pet.stats().xp;
-		await Store.add("todo", { text: "pet test", done: true, doneAt: Date.now() });
-		await wait(300);
-		const grew = Pet.stats().xp === before + 10;
-		const bubble = !document.querySelector("#petHome .pet-bubble").hidden;
-		const tricked = Object.keys(PetFx.TRICKS).length === 8 && !!Pet.show("flip") === false && (Pet.is3d || document.querySelector("#petHome .pet-body").classList.contains("tr-flip"));
-		Pet.feed();
-		await wait(100);
-		const fed = Date.now() - H.setting("pet", {}).fed < 5000;
-		await Store.setSetting("pet", { ...H.setting("pet", {}), on: false });
-		await wait(100);
-		return [offFirst, asked, !!home, grew, bubble, tricked, fed, !document.getElementById("petHome"), !Pet.invite()];
+	const noPet = await page.evaluate(async () => {
+		// The pet is gone for now; a pet saved by an earlier version stays in the data but shows nothing.
+		await Store.setSetting("pet", { on: true, kind: "cat" });
+		await new Promise((r) => setTimeout(r, 300));
+		return [!window.Pet && !window.Pet3D && !window.PetFx, !document.getElementById("petHome") && !document.getElementById("fun-pet"), !!H.setting("pet", {}).kind];
 	});
-	check("the pet is off until asked, can be adopted, grows with a finished task, reacts, does its own tricks, eats and can be turned off", pet.every(Boolean), pet);
-	const pet3 = await page.evaluate(async () => {
-		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-		await Store.setSetting("pet", { ...H.setting("pet", {}), on: true, kind: "penguin", look: "3d" });
-		await wait(1500);
-		const mounted = Pet.is3d && !!document.querySelector("#petHome canvas.pet-3d") && document.querySelector("#petHome canvas.pet-3d").width > 0;
-		const kinds = Object.keys(Pet3D.MOVES).length === 8 && Object.values(Pet3D.MOVES).every((m) => m.length >= 8 && m.every((x) => Pet3D.LEN[x]));
-		const all = [...new Set(Object.values(Pet3D.MOVES).flat())];
-		const named = all.length >= 22 && ["fa", "en", "fr", "de"].every((l) => all.every((m) => I18n.strings[l]["petMv_" + m]));
-		Pet.show("slide"); await wait(300); Pet.walk(); await wait(300);
-		H.openPet(); await wait(200);
-		const chips = document.querySelectorAll("#petDialog .pet-moves .chip").length === Pet3D.MOVES.penguin.length;
-		document.getElementById("petDialog").close();
-		await Store.setSetting("pet", { ...H.setting("pet", {}), look: "flat" });
-		await wait(300);
-		const flat = !Pet.is3d && !!document.querySelector("#petHome .pet-svg.penguin") && !document.querySelector("#petHome canvas");
-		await Store.setSetting("pet", { ...H.setting("pet", {}), on: false, look: "3d" });
-		await wait(200);
-		return [mounted, kinds, named, chips, flat, !document.querySelector("canvas.pet-3d:not(.pet-big canvas)") || !document.getElementById("petHome")];
-	});
-	check("the 3D pet shows up, every animal has its own moves in 4 languages, it walks, and the flat look still works", pet3.every(Boolean), pet3);
+	check("the virtual pet is removed, and a pet saved earlier is kept in the data but shows nothing", noPet.every(Boolean), noPet);
 	const sky = await page.evaluate(() => {
 		const m = Sky.moonSvg(0.25);
 		const ev = Sky.events(new Date(2026, 10, 27, 12));
@@ -564,13 +524,13 @@ function i18nParity() {
 		const m = Store.merge(fresh, old), st = m.settings;
 		return [!!m.items.c1, st.badges.a === 5 && st.badges.b === 6 && st.badges.z === 90, st.funStats.gamesPlayed === 40 && st.funStats.lastVisit === "2026-12-01", st.tunes.length === 1 && st.pet.kind === "fox"];
 	});
-	check("restoring a backup on a new computer keeps letters, pet, tunes, every badge and the larger counts", bk.every(Boolean), bk);
+	check("restoring a backup on a new computer keeps letters, older settings, tunes, every badge and the larger counts", bk.every(Boolean), bk);
 	const bd = await page.evaluate(() => {
 		const L = Badges.LIST, ids = new Set(L.map((b) => b[0]));
 		const words = ["fa", "en", "fr", "de"].every((l) => L.every((b) => I18n.strings[l]["bd_" + b[0]] && I18n.strings[l]["bdd_" + b[2]]));
-		return [L.length === 79, ids.size === L.length, L.every((b) => typeof Badges.M[b[2]]() === "number"), words];
+		return [L.length === 74, ids.size === L.length, L.every((b) => typeof Badges.M[b[2]]() === "number"), words];
 	});
-	check("79 badges, each with a counter and a name and line in 4 languages", bd.every(Boolean), bd);
+	check("74 badges, each with a counter and a name and line in 4 languages", bd.every(Boolean), bd);
 	const ib = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		H.openBrowserImport();

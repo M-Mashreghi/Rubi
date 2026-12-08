@@ -49,7 +49,6 @@
 		suri: () => st().suriJump || 0,
 		early: () => st().early || 0,
 		owl: () => st().owl || 0,
-		pet: () => st().petLevel || 0,
 		voice: () => st().voice || 0,
 		astro: () => st().astroDays || 0,
 		notes: () => Store.list("note").length,
@@ -63,12 +62,11 @@
 		tunes: () => st().tunes || 0,
 		wxTry: () => st().wxTry || 0,
 		camOn: () => st().camOn || 0,
-		petFeeds: () => st().petFeeds || 0,
 		sizdah: () => st().cele_sizdah || 0,
 		newyear: () => st().cele_newyear || 0,
 		focusDay: () => Math.max(0, ...Object.values(pomo)),
 		// how many different fun things were tried at least once
-		explorer: () => ["fal", "story", "gamesPlayed", "voice", "astroDays", "capsules", "tarot", "coffee", "ball", "breaths", "tunes", "wxTry", "camOn", "petFeeds"].filter((k) => (st()[k] || 0) > 0).length,
+		explorer: () => ["fal", "story", "gamesPlayed", "voice", "astroDays", "capsules", "tarot", "coffee", "ball", "breaths", "tunes", "wxTry", "camOn"].filter((k) => (st()[k] || 0) > 0).length,
 		// badges earned, not counting the collector badges themselves
 		collector: () => Object.keys(earned()).filter((k) => !k.startsWith("all") && LIST.some((b) => b[0] === k)).length
 	};
@@ -88,7 +86,6 @@
 		["games10", "🎮", "games", 10, 0],
 		["bday", "🎂", "bday", 1, 1], ["nowruz", "🌱", "nowruz", 1, 1], ["yalda", "🍉", "yalda", 1, 1], ["suri", "🔥", "suri", 1, 0],
 		["early", "🌅", "early", 1, 0], ["owl", "🦉", "owl", 1, 0],
-		["pet5", "🐾", "pet", 5, 1], ["pet10", "🐾", "pet", 10, 2],
 		["voice", "🎙️", "voice", 1, 0], ["astro7", "🔭", "astro", 7, 0],
 		["notes20", "🗒️", "notes", 20, 0], ["notes100", "🗒️", "notes", 100, 2],
 		// 5.0.0
@@ -101,10 +98,9 @@
 		["tune1", "🎼", "tunes", 1, 0], ["tune10", "🎼", "tunes", 10, 1],
 		["wx", "🌦️", "wxTry", 1, 0], ["cam", "📷", "camOn", 1, 0],
 		["games50", "🎮", "games", 50, 1], ["games200", "🎮", "games", 200, 2], ["snake35", "🐍", "snake", 35, 1], ["t1024", "🧩", "t2048", 1024, 1],
-		["pet3", "🐾", "pet", 3, 0], ["pet20", "🐾", "pet", 20, 2], ["feed30", "🦴", "petFeeds", 30, 1],
 		["voice20", "🎙️", "voice", 20, 1], ["astro30", "🔭", "astro", 30, 1],
 		["sizdah", "🌿", "sizdah", 1, 1], ["newyear", "🎆", "newyear", 1, 1],
-		["explore6", "🧭", "explorer", 6, 1], ["explore14", "🧭", "explorer", 14, 2],
+		["explore6", "🧭", "explorer", 6, 1], ["explore14", "🧭", "explorer", 13, 2],
 		["all25", "🏆", "collector", 25, 1], ["all60", "🏆", "collector", 60, 2]
 	];
 	const TIER = [["#cd7f32", "#f4c39a", "#8a4f1e"], ["#a8b3c2", "#f1f5f9", "#64748b"], ["#f5b301", "#fff3b0", "#b45309"]];
