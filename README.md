@@ -129,6 +129,7 @@
   - در صفحه‌ی سرگرمی فهرست جشن‌های پیش رو با شمارش روزها و دکمه‌ی ▶ پیش‌نمایش هر کدام هست. صدای جشن پیش‌فرض خاموش است.
 - **🪶 ضرب‌المثل و شعر روز:** هر روز یک ضرب‌المثل یا بیتی از فردوسی، سعدی، مولوی، حافظ، خیام، نیما، سهراب، فروغ و … با **معنی** آن. با «📸 تصویر استوری» یک تصویر ۱۰۸۰×۱۹۲۰ با شش طرح رنگی و چهار قلم فارسی بسازید و ذخیره، کپی یا مستقیم هم‌رسانی کنید.
 - **🎮 بازی‌های استراحت:** ۲۰۴۸ و مار. وقتی یک دور تمرکز تمام شود، به اندازه‌ی زمان استراحت باز می‌شوند و یک کارت «وقت استراحت!» دعوتتان می‌کند؛ وقت استراحت که تمام شد پیشنهاد برگشت به تمرکز می‌دهند (اگر بخواهید اول دستتان را تمام می‌کنید). با کلیدهای جهت یا کشیدن انگشت بازی می‌شوند، رکوردها نگه داشته می‌شود و اگر بخواهید می‌توانید آنها را همیشه باز بگذارید.
+- **🐾 حیوان‌های کوچک (پیکسلی):** تا پنج حیوان پیکسلی پایین صفحه زندگی می‌کنند: گربه‌ی سفید، خاکستری، نارنجی، سیاه، سیاه‌وسفید، سه‌رنگ و سیامی، توله‌سگ شیبا و بیگل، خرگوش سفید و قهوه‌ای و روباه (از هر کدام چندتا هم می‌شود). راه می‌روند، می‌نشینند، خودشان را می‌لیسند، کش‌وقوس می‌آیند، چرت می‌زنند و شب‌ها می‌خوابند. موس را رویشان بکشید تا نوازش شوند و خرخر کنند، کلیک کنید تا بپرند، و با کشیدن بلندشان کنید و پرتشان کنید. دکمه‌ی 🍲 کاسه‌ی غذا می‌گذارد و همه برای خوردن می‌آیند، 🧶 یک گلوله‌ی کاموا می‌اندازد که دنبالش می‌دوند (خودتان هم می‌توانید پرتش کنید) و 💤 همه را می‌خواباند. همه‌ی شکل‌ها داخل خود صفحه پیکسل‌به‌پیکسل کشیده می‌شوند و هیچ عکسی دانلود نمی‌شود. پیش‌فرض خاموش است و روبی یک بار می‌پرسد.
 - **🔭 آسمان شب:** شکل امشب ماه (با تصویر دقیق هلال)، درصد روشنایی و سن ماه، تاریخ ماه کامل و ماه نو بعدی، طلوع و غروب شهر شما، و فهرست رویدادهای پیش رو در آسمان: بارش‌های شهابی (برساوشی، جوزایی، …) با تعداد شهاب در ساعت و خورشیدگرفتگی‌ها و ماه‌گرفتگی‌های ۲۰۲۶ تا ۲۰۲۸، با تاریخ شمسی و میلادی.
 - **✨ طالع و برج من:** برج شما از روی تاریخ تولد (حمل، ثور، …) با عنصر، سیاره‌ی حاکم و ویژگی‌ها؛ طالع روزانه (امروز، دوستی و عشق، کار)، عدد و رنگ شانس و حال‌وهوای روز که برای هر برج تمام روز ثابت است؛ و سال حیوانی تولد شما و امسال در گاه‌شماری ایرانی (موش، گاو، پلنگ، … ۱۴۰۵ سال اسب). فقط برای سرگرمی!
 - **🎭 تغییر صدا:** تا ۳۰ ثانیه صدایتان را ضبط کنید یا یک فایل صوتی باز کنید و آن را با ۱۵ افکت بشنوید: ربات، دختر، زن، مرد، بچه، هیولا، خرس، گربه، پرنده، آدم فضایی، پژواک کوه، غار، رادیو، تلفن و برعکس. نتیجه را به‌صورت WAV ذخیره یا هم‌رسانی کنید. صدا فقط داخل همان صفحه پردازش می‌شود.
@@ -142,7 +143,7 @@
 
 <p align="center"><img src="docs/screenshots/fun-fa.png" alt="صفحه‌ی سرگرمی" width="900" /></p>
 <p align="center"><img src="docs/screenshots/history-fa.png" alt="امروز در تاریخ" width="900" /></p>
-<p align="center"><img src="docs/screenshots/games-2048-fa.png" alt="بازی ۲۰۴۸ در زمان استراحت" width="440" /></p>
+<p align="center"><img src="docs/screenshots/games-2048-fa.png" alt="بازی ۲۰۴۸ در زمان استراحت" width="440" /> <img src="docs/screenshots/pets-adopt-fa.png" alt="انتخاب حیوان‌ها" width="440" /></p>
 <p align="center"><img src="docs/screenshots/sky-fa.png" alt="آسمان شب و طالع" width="900" /></p>
 <p align="center"><img src="docs/screenshots/celebrate-nowruz-fa.png" alt="جشن نوروز و لحظه‌ی تحویل سال" width="900" /></p>
 <p align="center"><img src="docs/screenshots/celebrate-birthday-fa.png" alt="جشن تولد" width="900" /></p>
@@ -396,6 +397,7 @@ The 🎈 button on the side bar opens a page full of playful things. Everything 
 - **🎉 Automatic celebrations:** your birthday, Nowruz, Sizdah Bedar, Chaharshanbe Suri, Yalda Night and New Year's Day. The first new tab of the day opens a scene with confetti, fireworks, petals or embers, and the page keeps a special look all day: a cake whose candles (your age) you blow out, with balloons and the birthday song; a Haft-Sin table with the **exact moment of the new year** (computed from the March equinox) and a live countdown, also shown on the home page from 25 Esfand; a bonfire to jump over; a pomegranate to open on Yalda with the length of the longest night in your city; a sabzeh to tie on Sizdah Bedar. The fun page lists the coming celebrations with a ▶ preview for each. Sounds are off by default.
 - **🪶 Saying of the day:** a Persian proverb or a couplet by Ferdowsi, Saadi, Rumi, Hafez, Khayyam, Nima, Sepehri, Forough and others, with its **meaning**. "📸 Story picture" makes a 1080×1920 image in six colour styles and four Persian fonts to save, copy or share.
 - **🎮 Break games:** 2048 and Snake. They open when a focus session ends, for as long as the break, with a "Break time!" card; when the break is over they offer to take you back to focus (you can finish the round first). Play with the arrow keys or a swipe; best scores are kept, and you can choose to always allow them.
+- **🐾 Little pets (pixel art):** up to five pixel animals live along the bottom of the page: a white, grey tabby, ginger, black, tuxedo, calico or Siamese cat, a Shiba or Beagle pup, a white or brown rabbit, or a fox (more than one of each if you like). They walk about, sit, wash, stretch, nap and sleep at night. Move the pointer over them to stroke them and they purr; click to make them jump; drag to pick them up and toss them. 🍲 puts down a bowl and they all come to eat, 🧶 drops a ball of yarn they chase (you can throw it too) and 💤 sends them to sleep. Every picture is drawn pixel by pixel inside the page; nothing is downloaded. Off by default; Rubi asks once.
 - **🔭 Night sky:** tonight's moon (drawn to its real phase), how much of it is lit and its age, the next full and new moon, sunrise and sunset in your city, and what's coming up in the sky: meteor showers (Perseids, Geminids…) with meteors an hour, and the solar and lunar eclipses of 2026 to 2028, with Persian and Gregorian dates.
 - **✨ My star sign:** your sign from your birthday with its element, ruling planet and traits; a daily horoscope (today, love and friends, work), lucky number, lucky colour and mood that stay the same all day for each sign; and the animal of your birth year and of this year in the Persian calendar (Rat, Ox, Leopard… 1405 is the year of the Horse). Just for fun!
 - **🎭 Voice changer:** record up to 30 seconds or open an audio file and hear it with 15 effects: robot, girl, woman, man, child, monster, bear, cat, bird, alien, mountain echo, cave, radio, phone and reverse. Save the result as a WAV or share it. The sound is processed in the page only.
@@ -410,7 +412,7 @@ The 🎈 button on the side bar opens a page full of playful things. Everything 
 <p align="center"><img src="docs/screenshots/fun-fa.png" alt="Fun page" width="900" /></p>
 <p align="center"><img src="docs/screenshots/history-fa.png" alt="Today in history" width="900" /></p>
 <p align="center"><img src="docs/screenshots/celebrate-nowruz-fa.png" alt="Nowruz and the new year moment" width="900" /></p>
-<p align="center"><img src="docs/screenshots/games-2048-fa.png" alt="2048 on a break" width="440" /></p>
+<p align="center"><img src="docs/screenshots/games-2048-fa.png" alt="2048 on a break" width="440" /> <img src="docs/screenshots/pets-adopt-fa.png" alt="Choosing pets" width="440" /></p>
 <p align="center"><img src="docs/screenshots/sky-fa.png" alt="Night sky and star sign" width="900" /></p>
 
 ### Where your data lives
@@ -470,6 +472,7 @@ newtab.html        The new-tab page
 css/               Styles and bundled @font-face rules
 js/                One file per feature (calendar, occasions, todos, planner, services, settings, …)
 offscreen.html     Plays the focus sounds in the background (Chrome; Firefox plays them in its background page)
+js/pet-pixel.js    the pixel animals, drawn from soft shapes (no picture files)
 tools/             build-firefox.sh: the Firefox add-on from the same code
 fonts/             Bundled fonts (SIL Open Font License)
 icons/             App icons, logo and brand logos for shortcuts
