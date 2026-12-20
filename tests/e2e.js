@@ -60,6 +60,8 @@ function i18nParity() {
 		localStorage.setItem("kamyar_brief_day", new Date().toISOString().slice(0, 10));
 		localStorage.setItem("kamyar_week_shown", "x");
 		localStorage.setItem("kamyar_journal_nudge", "x");
+		// the pets ask once, a few seconds in; the pets test asks on purpose
+		localStorage.setItem("rubi_pet_asked", "1");
 		if (!sessionStorage.getItem("promo-test")) localStorage.setItem("kamyar_upd_dismissed", "store");
 	});
 	const url = `chrome-extension://${id}/newtab.html`;
@@ -343,7 +345,7 @@ function i18nParity() {
 	console.log("Fun page");
 	await page.evaluate(() => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.getElementById("celebrate")?.remove(); });
 	await page.click('.rail-btn[data-go="fun"]');
-	check("fun page opens with its cards", await page.evaluate(() => !document.getElementById("viewFun").hidden && ["history", "saying", "cele", "badges", "games", "sky", "astro", "voice", "cam", "capsule", "fortune", "breathe", "wxscene", "composer"].every((id) => document.getElementById("fun-" + id))));
+	check("fun page opens with its cards", await page.evaluate(() => !document.getElementById("viewFun").hidden && ["history", "saying", "cele", "badges", "games", "pet", "sky", "astro", "voice", "cam", "capsule", "fortune", "breathe", "wxscene", "composer"].every((id) => document.getElementById("fun-" + id))));
 	const hist = await page.evaluate(async () => {
 		H.openHistory(new Date(2026, 10, 27, 12));
 		await new Promise((r) => setTimeout(r, 200));
@@ -408,13 +410,40 @@ function i18nParity() {
 		return [lockedFirst, lockShown, BreakGames.open(), invited, played, moving];
 	});
 	check("break games stay locked until a focus session ends, then open and invite, and 2048 and Snake play", games.every(Boolean), games);
-	const noPet = await page.evaluate(async () => {
-		// The pet is gone for now; a pet saved by an earlier version stays in the data but shows nothing.
-		await Store.setSetting("pet", { on: true, kind: "cat" });
-		await new Promise((r) => setTimeout(r, 300));
-		return [!window.Pet && !window.Pet3D && !window.PetFx, !document.getElementById("petHome") && !document.getElementById("fun-pet"), !!H.setting("pet", {}).kind];
+	const pets = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		// a pet adopted in an earlier version comes back as one of the pixel animals, with its name
+		await Store.setSetting("pet", { on: true, kind: "dog", name: "Rex" });
+		const migrated = Pets.cfg().on && Pets.cfg().list[0].coat === "dog-shiba" && Pets.cfg().list[0].name === "Rex";
+		await Store.setSetting("pet", { on: false, kind: "dog" });
+		const offFirst = !document.getElementById("petLayer") && !Pets.cfg().on;
+		localStorage.removeItem("rubi_pet_asked"); await Store.setSetting("petAsked", false);
+		document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+		const asked = Pets.invite() && !!document.querySelector(".care-card.pet-ask canvas.px-pet");
+		document.querySelector(".pet-ask .btn:not(.btn-ghost)").click();
+		await wait(100);
+		const kinds = document.querySelectorAll("#petDialog .pet-kind");
+		kinds[0].click(); document.querySelectorAll("#petDialog .pet-kind")[7].click(); document.querySelectorAll("#petDialog .pet-kind")[9].click();
+		const rows = document.querySelectorAll("#petDialog .pet-row").length === 3;
+		document.querySelector("#petDialog .dialog-actions .btn:not(.btn-ghost)").click();
+		await wait(600);
+		const shown = document.querySelectorAll("#petLayer .pet-px canvas.px-pet").length === 3 && Pets.list.every((p) => p.cv.getContext("2d").getImageData(0, 0, 32, 24).data.some((v, i) => i % 4 === 3 && v > 0));
+		const every = PetPixel.ORDER.length === 12 && PetPixel.ORDER.every((c) => ["sit", "walk", "sleep", "eat", "hang", "jump", "stretch"].every((ps) => PetPixel.frame(c, ps).width === 32))
+			&& ["fa", "en", "fr", "de"].every((l) => PetPixel.ORDER.every((c) => I18n.strings[l]["petC_" + c.replace("-", "_")]));
+		await wait(1200);
+		Pets.feed(); await wait(100);
+		const fed = !!Pets.food && Pets.list.some((p) => (p.state === "walk" && p.then === "eat") || p.state === "eat");
+		Pets.play(); await wait(100);
+		const yarn = !!Pets.ball && !!document.querySelector("#petLayer canvas.yarn");
+		Pets.play();
+		Pets.toggleSleep(); await wait(100);
+		const slept = H.setting("pets", {}).asleep === true && Pets.list.every((p) => p.state === "sleep" || p.state === "air");
+		Pets.toggleSleep();
+		await Store.setSetting("pets", { ...H.setting("pets", {}), on: false });
+		await wait(100);
+		return [migrated, offFirst, asked, rows, shown, every, fed, yarn, slept, !document.getElementById("petLayer"), !Pets.invite()];
 	});
-	check("the virtual pet is removed, and a pet saved earlier is kept in the data but shows nothing", noPet.every(Boolean), noPet);
+	check("pets: an old pet carries over, off until asked, three can be adopted and are drawn in pixels, 12 animals in 7 poses, food, yarn, sleep, and they can be turned off", pets.every(Boolean), pets);
 	const sky = await page.evaluate(() => {
 		const m = Sky.moonSvg(0.25);
 		const ev = Sky.events(new Date(2026, 10, 27, 12));

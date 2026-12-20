@@ -562,3 +562,44 @@ html.cele-newyear { --accent: #d97706 !important; }
 .fun-card.flash { animation: flash 1.2s ease-out; }
 .wn-list:focus-visible { outline: none; }
 
+
+/* ---------- pets (js/pets.js): pixel animals along the bottom of the page ---------- */
+.px-pet, .px-thing { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.px-pet.flip { transform: scaleX(-1); }
+.pet-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.pet-px { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; will-change: transform; filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.12)); }
+.pet-px[data-state="drag"] { cursor: grabbing; }
+body.pet-dragging, body.pet-dragging * { cursor: grabbing !important; user-select: none; }
+.px-thing { position: absolute; left: 0; top: 0; }
+.px-thing.yarn { pointer-events: auto; cursor: grab; touch-action: none; }
+.pet-px.zz::before, .pet-px.zz::after { content: "z"; position: absolute; top: 4%; inset-inline-end: 8%; font: 700 13px/1 ui-monospace, monospace; color: var(--text); opacity: 0; animation: pet-z 2.6s ease-in-out infinite; }
+.pet-px.zz::after { animation-delay: 1.3s; font-size: 10px; }
+@keyframes pet-z { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 0.8; } 100% { opacity: 0; transform: translate(6px, -14px); } }
+.pet-px .pet-menu { position: absolute; bottom: 100%; left: 50%; display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transform: translate(-50%, 6px); transition: opacity 0.15s, transform 0.15s; white-space: nowrap; }
+.pet-px:hover .pet-menu, .pet-px:focus-within .pet-menu { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+body.pet-dragging .pet-menu { opacity: 0 !important; pointer-events: none !important; }
+.pet-menu .icon-btn { width: 28px; height: 28px; font-size: 14px; }
+.pet-menu .icon-btn.on { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.pet-heart { position: fixed; z-index: 2147483001; pointer-events: none; color: #ff5c8a; font: 700 16px/1 ui-monospace, monospace; animation: pet-heart 1.5s ease-out forwards; text-shadow: 0 1px 0 rgb(0 0 0 / 0.25); }
+@keyframes pet-heart { from { opacity: 1; transform: translateY(0) scale(0.7); } to { opacity: 0; transform: translateY(-56px) scale(1.25); } }
+
+.pet-dlg { width: min(640px, calc(100vw - 24px)); }
+.pet-kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pet-kind { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font-size: 12.5px; }
+.pet-kind:hover:not(:disabled) .px-pet { animation: pet-hop 0.5s; }
+.pet-kind:disabled { opacity: 0.6; cursor: default; }
+.pet-kind.on:disabled { opacity: 1; }
+.pet-kind.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.pet-n { position: absolute; top: 4px; inset-inline-end: 6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; }
+@keyframes pet-hop { 40% { transform: translateY(-6px); } }
+@media (max-width: 520px) { .pet-kinds { grid-template-columns: repeat(3, 1fr); } }
+.pet-mine { display: flex; flex-direction: column; gap: 6px; }
+.pet-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 4px 8px; border-radius: 12px; background: var(--surface-2); }
+.fun-pet { display: flex; flex-direction: column; gap: 12px; }
+.fun-pet .btn { align-self: flex-start; }
+.pet-ask-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; }
+.pet-ask-row figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
+.pet-ask-row .px-pet:nth-child(2n) { transform: scaleX(-1); }
+.care-card.pet-ask { border-inline-start-color: #ff8fab; }
+.care-card.pet-ask strong { display: block; }
+@media (prefers-reduced-motion: reduce) { .pet-px.zz::before, .pet-px.zz::after, .pet-heart { animation: none; display: none; } }
