@@ -20,12 +20,19 @@
 		}
 		return null;
 	}
-	const s2 = (url) => "https://www.google.com/s2/favicons?sz=64&domain_url=" + encodeURIComponent(url);
-	function letter(name, size) {
+	const S2 = "https://www.google.com/s2/favicons";
+	const s2 = (url) => S2 + "?sz=64&domain_url=" + encodeURIComponent(url);
+	/* A site with no logo of its own gets a soft tile in its own colour (the same colour every time for the
+	 * same site) with a small globe and its first letter. */
+	const hueOf = (key) => { let h = 7; for (const c of String(key)) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
+	function letter(name, size, url) {
+		let key = name || "";
+		try { key = new URL(url).hostname.replace(/^www\./, ""); } catch {}
+		const h = hueOf(key);
 		const s = document.createElement("span");
 		s.className = "letter-icon";
-		s.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.55)}px`;
-		s.textContent = (name || "?").trim().charAt(0).toUpperCase();
+		s.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px;--h:${h}`;
+		s.textContent = (name || key || "?").trim().charAt(0).toUpperCase() || "🌐";
 		return s;
 	}
 	// Logos downloaded into icons/sites by the "Fetch site logos" workflow (js/site-icons.js).
@@ -71,12 +78,13 @@
 			i.className = "fav";
 			// A bundled logo that fails falls back to the online icon, then to a letter.
 			if (local) {
-				i.addEventListener("error", () => { i.src = s2(url); i.addEventListener("error", () => i.replaceWith(letter(name, size)), { once: true }); }, { once: true });
+				i.addEventListener("error", () => { i.src = s2(url); i.addEventListener("error", () => i.replaceWith(letter(name, size, url)), { once: true }); }, { once: true });
 				return i;
 			}
 		}
-		i.addEventListener("error", () => i.replaceWith(letter(name, size)), { once: true });
+		i.addEventListener("error", () => i.replaceWith(letter(name, size, url)), { once: true });
+		i.addEventListener("load", () => { if (i.src.startsWith(S2) && i.naturalWidth > 0 && i.naturalWidth <= 16) i.replaceWith(letter(name, size, url)); });
 		return i;
 	}
-	window.Brands = { find, img, addIcons };
+	window.Brands = { find, img, addIcons, letter };
 })();

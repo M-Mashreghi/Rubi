@@ -94,7 +94,6 @@
 				el("label", { class: "fld" }, el("span", {}, t("chWhen")),
 					el("select", { onchange: (e) => save({ when: e.target.value }) }, ...["tab", "hour", "day"].map((w) => el("option", { value: w, selected: c.when === w }, t("chWhen_" + w)))))));
 	}
-	H.renderWelcomeSound = render;
 	render();
 	let sig = "";
 	H.onRefresh(() => { const s = JSON.stringify(cfg()) + I18n.lang; if (s !== sig) { sig = s; render(); } });

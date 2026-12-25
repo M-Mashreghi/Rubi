@@ -98,5 +98,4 @@
 	});
 	H.onRefresh(render);
 	chrome.storage.local.get(WT).then((r) => { wt = r[WT] || null; render(); });
-	H.startWebFocus = start;
 })();

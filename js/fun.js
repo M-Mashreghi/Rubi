@@ -1,5 +1,5 @@
 /* Rubi fun page (rail ▸ 🎈): a grid of cards that the fun modules fill in (today in history, saying of the day,
- * celebrations, badges, break games, sky and horoscope, virtual pet, voice changer). Also a few helpers they share. */
+ * celebrations, badges, break games, sky and horoscope, voice changer). Also a few helpers they share. */
 (function () {
 	"use strict";
 	const { $, el } = H;

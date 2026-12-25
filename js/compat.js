@@ -58,3 +58,29 @@
 	}
 	globalThis.Compat = { isFirefox, isEdge, favicon, identity: RubiId };
 })();
+
+/* Date and number formatters are slow to make (a fraction of a millisecond each) and Rubi asks for the same few
+ * thousands of times while drawing calendars, countdowns and badges. A formatter never changes once made, so each
+ * one is made once per page and shared. Behaviour is the same: same arguments, same formatter, same output. */
+(function () {
+	"use strict";
+	for (const name of ["DateTimeFormat", "NumberFormat"]) {
+		const Real = Intl[name];
+		const made = new Map();
+		const cached = new Proxy(Real, {
+			construct(target, args) {
+				let key;
+				try { key = JSON.stringify(args); } catch { return new Real(...args); }
+				let f = made.get(key);
+				if (!f) {
+					f = new Real(...args);
+					if (made.size > 500) made.clear();
+					made.set(key, f);
+				}
+				return f;
+			},
+			apply(target, self, args) { return Reflect.construct(cached, args); }
+		});
+		Intl[name] = cached;
+	}
+})();

@@ -6,7 +6,7 @@
 
 <p align="center">
   <img alt="Chrome MV3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" />
-  <img alt="Version" src="https://img.shields.io/badge/version-5.4.0-6c4ff0" />
+  <img alt="Version" src="https://img.shields.io/badge/version-5.5.0-6c4ff0" />
   <img alt="Languages" src="https://img.shields.io/badge/languages-FA%20%7C%20EN%20%7C%20FR%20%7C%20DE-14b8a6" />
   <img alt="No ads" src="https://img.shields.io/badge/ads-none-3db985" />
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-3db985" />
@@ -63,7 +63,8 @@
 - **💧👀 یادآور آب و استراحت چشم:** هر چند وقت یک کارت کوچک کنار صفحه (چپ یا راست، به انتخاب شما) می‌آید که با ✕ بسته می‌شود: «یک لیوان آب بنوشید» یا «۲۰ ثانیه به دوردست نگاه کنید» با شمارش معکوس. لیوان‌های امروز شمرده می‌شوند. وقتی روبی باز نیست، اعلان کروم می‌آید. شب‌ها و وقتی پشت کامپیوتر نیستید چیزی نمی‌آید.
 - **📁 پوشه داخل پوشه:** پوشه‌ها می‌توانند داخل هم باشند، با مسیر بالای پوشه برای برگشتن.
 - **🪟 شفافیت باکس‌ها:** در تنظیمات › پس‌زمینه، وقتی عکس یا ویدئوی پس‌زمینه دارید، شفافیت باکس‌ها را تنظیم کنید؛ یک مقدار برای حالت عادی (پیش‌فرض ۶۰٪) و یکی برای وقتی ماوس روی باکس است (پیش‌فرض ۸۵٪، پررنگ‌تر).
-- **👋 راه‌اندازی اول کار:** بار اول چند سؤال کوتاه می‌پرسد: زبان، آوردن اطلاعات قبلی (حساب گوگل و درایو، دستیار، فایل پشتیبان)، نام و تولد، شهر، پوسته و تصویر زمینه و باکس‌ها. بعد گشت کوتاه شروع می‌شود.
+- **👋 راه‌اندازی اول کار:** بار اول چند سؤال کوتاه می‌پرسد: زبان و موتور جستجو، آوردن اطلاعات قبلی (حساب گوگل و درایو، دستیار، فایل پشتیبان)، نام و تولد، شهر، ظاهر (حالت رنگی، رنگ اصلی، فونت و اندازه‌ی صفحه)، پس‌زمینه (عکس روز بینگ، والپیپرهای آماده و رنگی، عکس‌های خودتان و مجموعه‌ی چرخشی)، تقویم (تقویم اصلی، اول هفته، مناسبت‌ها و تقویم گوگل)، باکس‌ها و دکمه‌های نوار کناری. بعد گشت کوتاه شروع می‌شود.
+- **💾 فایل پشتیبان:** علاوه بر کارها، یادداشت‌ها و تنظیمات، آمار تمرکز، سایت‌های حالت تمرکز، تقویم‌های گوگل، صداهای تمرکز و چیدمان صفحه را هم نگه می‌دارد. تنظیمات پس‌زمینه‌ی چرخشی با حساب گوگل به کامپیوترهای دیگر هم می‌رود.
 - **🇮🇷 سایت‌های ایرانی در سرویس‌ها:** نزدیک ۲۷۰ سایت در ۲۴ دسته (دولتی، بانک، بیمه، تاکسی و مسیریاب، خبر، فیلم، پیام‌رسان، فروشگاه، سلامت، هوش مصنوعی ایرانی و …). صفحه سه زبانه دارد (جهانی، ایرانی، دسته‌های من) و جستجوی سایت. هر دسته را می‌شود خاموش کرد یا دسته‌ی دلخواه ساخت و سایت به آن اضافه کرد.
 - **🕌 یادآور نماز:** (پیش‌فرض خاموش؛ تنظیمات › تقویم و زمان) وقتی وقت نماز صبح، ظهر و عصر یا مغرب و عشا باز است، کارتی کنار صفحه با شمارش معکوس تا پایان وقت.
 - **🧩 باکس‌ها و قابلیت‌ها:** هر باکس را با ✕ گوشه‌اش خاموش کنید و از دکمه‌ی 🧩 بالای صفحه‌ی ابزارها یا تنظیمات › عمومی دوباره روشن کنید. دکمه‌های نوار کناری، یادآورها، پوسته‌ی مناسبتی و میان‌برهای هوشمند هم همان‌جا روشن و خاموش می‌شوند.
@@ -128,7 +129,6 @@
   - در صفحه‌ی سرگرمی فهرست جشن‌های پیش رو با شمارش روزها و دکمه‌ی ▶ پیش‌نمایش هر کدام هست. صدای جشن پیش‌فرض خاموش است.
 - **🪶 ضرب‌المثل و شعر روز:** هر روز یک ضرب‌المثل یا بیتی از فردوسی، سعدی، مولوی، حافظ، خیام، نیما، سهراب، فروغ و … با **معنی** آن. با «📸 تصویر استوری» یک تصویر ۱۰۸۰×۱۹۲۰ با شش طرح رنگی و چهار قلم فارسی بسازید و ذخیره، کپی یا مستقیم هم‌رسانی کنید.
 - **🎮 بازی‌های استراحت:** ۲۰۴۸ و مار. وقتی یک دور تمرکز تمام شود، به اندازه‌ی زمان استراحت باز می‌شوند و یک کارت «وقت استراحت!» دعوتتان می‌کند؛ وقت استراحت که تمام شد پیشنهاد برگشت به تمرکز می‌دهند (اگر بخواهید اول دستتان را تمام می‌کنید). با کلیدهای جهت یا کشیدن انگشت بازی می‌شوند، رکوردها نگه داشته می‌شود و اگر بخواهید می‌توانید آنها را همیشه باز بگذارید.
-- **🐾 حیوان خانگی (سه‌بعدی):** از نسخه‌ی ۵.۴ هر حیوان از نو و شبیه حیوان واقعی ساخته شده: بدنی یکپارچه با اسکلت، خز نرم، رنگ و نقش طبیعی (راه‌راه گربه، جوراب سیاه روباه، لکه‌های پاندا)، چشم‌های براق با عنبیه و پلک واقعی، گوش و دهانی که حرکت می‌کند، و به‌جای ایستادن مثل عروسک، مثل خود حیوان می‌نشیند، چهارپا قدم برمی‌دارد (خرگوش جست می‌زند) و شب‌ها جمع می‌شود و می‌خوابد. همه‌چیز داخل خود صفحه ساخته می‌شود و چیزی دانلود نمی‌شود. حیوان‌ها نفس می‌کشند، پلک می‌زنند، سرشان را به سمت موس می‌چرخانند، با قدم‌های واقعی راه می‌روند و برمی‌گردند، و ۲۲ حرکت دارند (پشتک، چرخ، غلت، رقص، روی دو پا ایستادن، دست تکان دادن، خمیازه، پشت کردن و دم تکان دادن، دویدن دیوانه‌وار، سُر خوردن و …). فهرست حرکت‌های هر حیوان در «تنظیم حیوان» است و می‌شود یکی‌یکی امتحانشان کرد. اگر کارت گرافیک یا مرورگر WebGL نداشته باشد، یا «نمای سه‌بعدی» را خاموش کنید، همان تصویر ساده می‌آید. پیش‌فرض خاموش است و روبی فقط یک بار می‌پرسد که می‌خواهید یا نه. گربه، سگ، طوطی، خرگوش، روباه، پاندا، پنگوئن یا همستر؛ اسم و گوشه‌ی صفحه‌اش را انتخاب کنید. با هر کار انجام‌شده، عادت، دور تمرکز و یادداشت سپاس‌گزاری بزرگ‌تر می‌شود (در سطح ۳ شال‌گردن، ۵ کلاه، ۷ عینک و ۱۰ تاج می‌گیرد)، پلک می‌زند، با چشم‌هایش موس شما را دنبال می‌کند، در صفحه راه می‌رود، شب‌ها می‌خوابد، با نوازش قلب می‌فرستد، غذا می‌خواهد و برای کارهایتان ذوق می‌کند. هر حیوان صدای خودش را دارد (میو و خرخر گربه، واق‌واق سگ، سوت طوطی، جیغ روباه، بوق پنگوئن، جیرجیر همستر و …) که داخل مرورگر ساخته می‌شود و فقط وقتی با او بازی می‌کنید پخش می‌شود، و حرکت‌های مخصوص خودش: گربه می‌پرد و کش‌وقوس می‌آید، سگ دور خودش می‌دود و پشتک می‌زند، طوطی می‌رقصد و سر تکان می‌دهد، خرگوش جست‌وخیز می‌کند، روباه دنبال دمش می‌چرخد، پاندا قل می‌خورد، پنگوئن تاتی‌تاتی می‌کند و روی شکم سُر می‌خورد. برای دیدن نمایش روی حیوان دوبار کلیک کنید یا 🎪 را بزنید. هر وقت بخواهید خاموشش کنید؛ پیشرفتش می‌ماند.
 - **🔭 آسمان شب:** شکل امشب ماه (با تصویر دقیق هلال)، درصد روشنایی و سن ماه، تاریخ ماه کامل و ماه نو بعدی، طلوع و غروب شهر شما، و فهرست رویدادهای پیش رو در آسمان: بارش‌های شهابی (برساوشی، جوزایی، …) با تعداد شهاب در ساعت و خورشیدگرفتگی‌ها و ماه‌گرفتگی‌های ۲۰۲۶ تا ۲۰۲۸، با تاریخ شمسی و میلادی.
 - **✨ طالع و برج من:** برج شما از روی تاریخ تولد (حمل، ثور، …) با عنصر، سیاره‌ی حاکم و ویژگی‌ها؛ طالع روزانه (امروز، دوستی و عشق، کار)، عدد و رنگ شانس و حال‌وهوای روز که برای هر برج تمام روز ثابت است؛ و سال حیوانی تولد شما و امسال در گاه‌شماری ایرانی (موش، گاو، پلنگ، … ۱۴۰۵ سال اسب). فقط برای سرگرمی!
 - **🎭 تغییر صدا:** تا ۳۰ ثانیه صدایتان را ضبط کنید یا یک فایل صوتی باز کنید و آن را با ۱۵ افکت بشنوید: ربات، دختر، زن، مرد، بچه، هیولا، خرس، گربه، پرنده، آدم فضایی، پژواک کوه، غار، رادیو، تلفن و برعکس. نتیجه را به‌صورت WAV ذخیره یا هم‌رسانی کنید. صدا فقط داخل همان صفحه پردازش می‌شود.
@@ -142,7 +142,7 @@
 
 <p align="center"><img src="docs/screenshots/fun-fa.png" alt="صفحه‌ی سرگرمی" width="900" /></p>
 <p align="center"><img src="docs/screenshots/history-fa.png" alt="امروز در تاریخ" width="900" /></p>
-<p align="center"><img src="docs/screenshots/games-2048-fa.png" alt="بازی ۲۰۴۸ در زمان استراحت" width="440" /> <img src="docs/screenshots/pet-adopt-fa.png" alt="انتخاب حیوان خانگی" width="440" /></p>
+<p align="center"><img src="docs/screenshots/games-2048-fa.png" alt="بازی ۲۰۴۸ در زمان استراحت" width="440" /></p>
 <p align="center"><img src="docs/screenshots/sky-fa.png" alt="آسمان شب و طالع" width="900" /></p>
 <p align="center"><img src="docs/screenshots/celebrate-nowruz-fa.png" alt="جشن نوروز و لحظه‌ی تحویل سال" width="900" /></p>
 <p align="center"><img src="docs/screenshots/celebrate-birthday-fa.png" alt="جشن تولد" width="900" /></p>
@@ -322,7 +322,7 @@ Rubi is a **personal new-tab page for Google Chrome**. Every new tab shows your 
 - **Water and eye-break reminder:** every so often a small card at the edge of the page (left or right, your choice) that closes with ✕: "have a glass of water" or "look far away for 20 seconds" with a countdown. Glasses are counted per day. Without a Rubi tab open, Chrome shows a notification instead. Nothing comes at night or while you're away.
 - **Folders inside folders**, with a breadcrumb to go back up.
 - **Box opacity:** in Settings › Background, with a background picture or video, choose how see-through the boxes are: one value normally (60% by default) and one while the pointer is on a box (85%, more solid).
-- **First-run setup:** a few short questions the first time: language, bringing data in (Google account and Drive, Dastyar, a backup file), name and birthday, city, theme and wallpaper, and boxes. Then the short tour starts.
+- **First-run setup:** a few short questions the first time: language and search engine, bringing data in (Google account and Drive, Dastyar, a backup file), name and birthday, city, look (colour mode, main colour, font and page size), background (Bing picture of the day, ready-made and colour wallpapers, your own pictures and a rotating set), calendar (main calendar, week start, occasions and Google Calendar), boxes and side-bar buttons. Then the short tour starts.
 - **Iranian sites in Services:** About 270 sites in 24 categories (government, banks, insurance, taxis and maps, news, streaming, messengers, shops, health, Iranian AI…). Three tabs (Global, Iranian, My categories) and a site search keep it tidy. Turn any category off, or make your own and add sites to it.
 - **Prayer reminder:** (off by default; Settings › Calendar) while the morning, noon & afternoon, or evening & night prayer time is open, a card counts down the time left.
 - **Boxes & features:** hide any box with the ✕ in its corner and bring it back from 🧩 at the top of the Tools page or in Settings › General. Side bar buttons, reminders, occasion looks and smart shortcuts are switched there too.
@@ -371,6 +371,7 @@ Rubi is a **personal new-tab page for Google Chrome**. Every new tab shows your 
 <p align="center"><img src="docs/screenshots/manage-boxes-fa.png" alt="Boxes and features" width="900" /></p>
 <p align="center"><img src="docs/screenshots/setup-data-fa.png" alt="First-run setup" width="900" /></p>
 <p align="center"><img src="docs/screenshots/setup-look-fa.png" alt="First-run setup: look" width="900" /></p>
+<p align="center"><img src="docs/screenshots/setup-background-fa.png" alt="First-run setup: background" width="440" /> <img src="docs/screenshots/setup-calendar-fa.png" alt="First-run setup: calendar" width="440" /></p>
 <p align="center"><img src="docs/screenshots/services-ir-fa.png" alt="Iranian sites" width="900" /></p>
 <p align="center"><img src="docs/screenshots/salat-fa.png" alt="Prayer reminder" width="900" /></p>
 <p align="center"><img src="docs/screenshots/ai-video-fa.png" alt="AI video" width="900" /></p>
@@ -395,7 +396,6 @@ The 🎈 button on the side bar opens a page full of playful things. Everything 
 - **🎉 Automatic celebrations:** your birthday, Nowruz, Sizdah Bedar, Chaharshanbe Suri, Yalda Night and New Year's Day. The first new tab of the day opens a scene with confetti, fireworks, petals or embers, and the page keeps a special look all day: a cake whose candles (your age) you blow out, with balloons and the birthday song; a Haft-Sin table with the **exact moment of the new year** (computed from the March equinox) and a live countdown, also shown on the home page from 25 Esfand; a bonfire to jump over; a pomegranate to open on Yalda with the length of the longest night in your city; a sabzeh to tie on Sizdah Bedar. The fun page lists the coming celebrations with a ▶ preview for each. Sounds are off by default.
 - **🪶 Saying of the day:** a Persian proverb or a couplet by Ferdowsi, Saadi, Rumi, Hafez, Khayyam, Nima, Sepehri, Forough and others, with its **meaning**. "📸 Story picture" makes a 1080×1920 image in six colour styles and four Persian fonts to save, copy or share.
 - **🎮 Break games:** 2048 and Snake. They open when a focus session ends, for as long as the break, with a "Break time!" card; when the break is over they offer to take you back to focus (you can finish the round first). Play with the arrow keys or a swipe; best scores are kept, and you can choose to always allow them.
-- **🐾 Virtual pet (3D):** in version 5.4 every animal was rebuilt to look like the real thing: one smooth body on a skeleton, soft fur, natural coats and markings (the cat's tabby stripes, the fox's black socks, the panda's patches), glossy eyes with irises and real lids, ears and a mouth that move, and instead of standing like a toy it sits like the animal does, walks on four legs (the rabbit hops) and curls up to sleep at night. Everything is sculpted inside the page; nothing is downloaded. They breathe, blink, turn their head toward your pointer, walk with real steps and turn around, and know 22 moves (backflip, spin, roll, dance, stand and beg, wave, yawn, turn and wiggle, zoomies, belly slide…). Each animal's moves are listed in "Manage pet" to try one by one. Without WebGL, or with "3D look" turned off, the flat picture is used. Off by default; Rubi asks once whether you want one. A cat, dog, parrot, rabbit, fox, panda, penguin or hamster with a name you choose lives in a corner of the page. It grows with every finished task, habit, focus session and gratitude note (a scarf at level 3, a hat at 5, glasses at 7, a crown at 10), blinks, follows your pointer with its eyes, walks about, sleeps at night, sends hearts when petted, asks for food and cheers when you get things done. Each animal has its own voice (meow and purr, bark, parrot whistle, fox yip, penguin honk, hamster squeak…), made in the browser and played only when you play with it, and its own tricks: the cat pounces and stretches, the dog does zoomies and backflips, the parrot dances and headbangs, the rabbit does binkies, the fox chases its tail, the panda rolls, the penguin waddles and belly-slides, the hamster rolls. Double-click it or press 🎪 for a trick. Turn it off any time; its progress stays.
 - **🔭 Night sky:** tonight's moon (drawn to its real phase), how much of it is lit and its age, the next full and new moon, sunrise and sunset in your city, and what's coming up in the sky: meteor showers (Perseids, Geminids…) with meteors an hour, and the solar and lunar eclipses of 2026 to 2028, with Persian and Gregorian dates.
 - **✨ My star sign:** your sign from your birthday with its element, ruling planet and traits; a daily horoscope (today, love and friends, work), lucky number, lucky colour and mood that stay the same all day for each sign; and the animal of your birth year and of this year in the Persian calendar (Rat, Ox, Leopard… 1405 is the year of the Horse). Just for fun!
 - **🎭 Voice changer:** record up to 30 seconds or open an audio file and hear it with 15 effects: robot, girl, woman, man, child, monster, bear, cat, bird, alien, mountain echo, cave, radio, phone and reverse. Save the result as a WAV or share it. The sound is processed in the page only.
@@ -410,7 +410,7 @@ The 🎈 button on the side bar opens a page full of playful things. Everything 
 <p align="center"><img src="docs/screenshots/fun-fa.png" alt="Fun page" width="900" /></p>
 <p align="center"><img src="docs/screenshots/history-fa.png" alt="Today in history" width="900" /></p>
 <p align="center"><img src="docs/screenshots/celebrate-nowruz-fa.png" alt="Nowruz and the new year moment" width="900" /></p>
-<p align="center"><img src="docs/screenshots/games-2048-fa.png" alt="2048 on a break" width="440" /> <img src="docs/screenshots/pet-adopt-fa.png" alt="Choosing a pet" width="440" /></p>
+<p align="center"><img src="docs/screenshots/games-2048-fa.png" alt="2048 on a break" width="440" /></p>
 <p align="center"><img src="docs/screenshots/sky-fa.png" alt="Night sky and star sign" width="900" /></p>
 
 ### Where your data lives
@@ -470,9 +470,6 @@ newtab.html        The new-tab page
 css/               Styles and bundled @font-face rules
 js/                One file per feature (calendar, occasions, todos, planner, services, settings, …)
 offscreen.html     Plays the focus sounds in the background (Chrome; Firefox plays them in its background page)
-vendor/            three.js (MIT), loaded only for the 3D pet
-js/pet-sculpt.js   the pet sculptor: soft shapes melted into one body (runs in js/pet-worker.js)
-js/pet-kinds.js    each animal: skeleton, shapes, coat, eyes and postures
 tools/             build-firefox.sh: the Firefox add-on from the same code
 fonts/             Bundled fonts (SIL Open Font License)
 icons/             App icons, logo and brand logos for shortcuts
@@ -484,7 +481,7 @@ docs/screenshots/  Images used in this README
 
 ### Credits
 
-Fonts are under the SIL Open Font License (see `fonts/README.txt`). The 3D pet uses [three.js](https://threejs.org) (MIT, `vendor/three.LICENSE`). Brand logos come from CC0 and MIT icon sets and are listed in `icons/brands/NOTICE.txt`. Each logo belongs to its owner. The Divan of Hafez text and fal interpretations in `data/hafez.json` come from the MIT-licensed [hafez](https://pypi.org/project/hafez/) package by Kaveh Bakhtiyari.
+Fonts are under the SIL Open Font License (see `fonts/README.txt`). Brand logos come from CC0 and MIT icon sets and are listed in `icons/brands/NOTICE.txt`. Each logo belongs to its owner. The Divan of Hafez text and fal interpretations in `data/hafez.json` come from the MIT-licensed [hafez](https://pypi.org/project/hafez/) package by Kaveh Bakhtiyari.
 
 Some of the ready-made wallpapers are photos from [Pexels](https://www.pexels.com) under the Pexels License: alpine-lake (frop), blue-ranges (Pixabay), pink-mist (Ray Bilcliff), misty-dawn (Sivarao Sanapalli), violet-lake (kienvirak), purple-sunset (Joshua Woroniecki).
 

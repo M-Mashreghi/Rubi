@@ -434,7 +434,6 @@
 		const score = (x) => { const r = c[x.id] || {}; return (r[b] || 0) * 3 + ["m", "a", "e", "n"].reduce((s, k) => s + (r[k] || 0), 0) * 0.5; };
 		return list.map((x, i) => [x, score(x), i]).sort((p, q) => q[1] - p[1] || p[2] - q[2]).map((p) => p[0]);
 	}
-	H.bmBucket = bucket;
 	const topItems = () => [...Store.list("bookmark"), ...folders()].filter((x) => !parentOf(x)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.createdAt - b.createdAt);
 	function renderBookmarks() {
 		const list = setting("smartBm", false) ? smartSort(topItems()) : topItems();
@@ -933,6 +932,7 @@
 		const wb = setting("wallBuiltin", "");
 		const localAt = Number(localStorage.getItem("hamyar_wall_at") || 0);
 		if (wb && wb !== Themes.activeWall() && Store.settingTime("wallBuiltin") > localAt) Themes.useWall(wb).catch(() => {});
+		if (Themes.takePrefs(setting("wallPrefs", null), Store.settingTime("wallPrefs")) && $("settingsDialog").open) renderThemeGrid();
 	});
 	$("langSelect").replaceChildren(...I18n.langs.map((l) => el("option", { value: l }, I18n.names[l])));
 	const widgetLabel = { calendar: "wCalendar", weather: "wWeather", rates: "wRates", prayer: "wPrayer", pomodoro: "wPomodoro", tools: "wTools", daily: "wDaily", habits: "wHabits", expenses: "wExpenses", sounds: "wSounds", alerts: "wAlerts", snippets: "wSnippets", focusStats: "wFocusStats", care: "wCare", goals: "wGoals", journal: "wJournal", worldclock: "wWorldClock", football: "wFootball", trip: "wTrip", history: "wHistory" };
@@ -962,9 +962,10 @@
 		$("settingsMsg").textContent = "";
 		renderWidgetToggles();
 		renderChromeSyncInfo();
+		// Open at once; the Drive and Google Calendar lines fill in when their state has been read.
+		if (!$("settingsDialog").open) $("settingsDialog").showModal();
 		await renderDriveInfo();
 		if (window.GCal) await GCal.renderSettings();
-		$("settingsDialog").showModal();
 	});
 	$("nameInput").addEventListener("change", (e) => Store.setSetting("name", e.target.value.trim()));
 	$("langSelect").addEventListener("change", (e) => Store.setSetting("lang", e.target.value));
@@ -975,8 +976,55 @@
 	$("worldDays").addEventListener("change", (e) => Store.setSetting("worldDays", e.target.checked));
 	$("navasanInput").addEventListener("change", (e) => Store.setSetting("navasanKey", e.target.value.trim()));
 	$("stocksInput").addEventListener("change", (e) => Store.setSetting("stocks", e.target.value.trim()));
-	$("exportBtn").addEventListener("click", () => {
-		const blob = new Blob([JSON.stringify(Store.get(), null, 2)], { type: "application/json" });
+	/* ---------- backup file ----------
+	 * The file holds the synced data (items and settings) plus what is kept only on this computer and is worth keeping:
+	 * focus history and focus-mode sites, Google Calendar links, the sound mix and a few layout choices.
+	 * Pictures and videos are left out (too big); ready-made wallpapers come back by name. */
+	const LOCAL_KEYS = ["kamyar_pomo_log", "kamyar_focus", "rubi_ical_urls", "kamyar_sounds"];
+	const LOCAL_PREFS = ["rubi_rails", "rubi_mask", "rubi_scale", "rubi_cam", "hamyar_side", "hamyar_todo_view", "hamyar_tool", "kamyar_daily", "kamyar_svc_group", "kamyar_webfocus_block", "kamyar_shot_fmt", "kamyar_shot_q", "kamyar_shot_auto", "hamyar_wall_id"];
+	async function localBackup() {
+		const storage = await chrome.storage.local.get(LOCAL_KEYS).catch(() => ({}));
+		if (storage.kamyar_sounds) storage.kamyar_sounds = { ...storage.kamyar_sounds, playing: false, byFocus: false, endAt: 0 };
+		const prefs = {};
+		for (const k of LOCAL_PREFS) {
+			const v = localStorage.getItem(k);
+			if (v != null && (k !== "hamyar_wall_id" || Themes.SHARED.test(v))) prefs[k] = v;
+		}
+		return { storage, prefs };
+	}
+	async function restoreLocal(local) {
+		if (!local || typeof local !== "object") return;
+		const inc = local.storage && typeof local.storage === "object" ? local.storage : {};
+		const cur = await chrome.storage.local.get(LOCAL_KEYS).catch(() => ({}));
+		const next = {};
+		const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null);
+		if (obj(inc.kamyar_pomo_log)) {
+			const log = { ...(cur.kamyar_pomo_log || {}) };
+			for (const [d, n] of Object.entries(inc.kamyar_pomo_log)) if (/^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(n)) log[d] = Math.max(log[d] || 0, n);
+			next.kamyar_pomo_log = log;
+		}
+		if (obj(inc.kamyar_focus) && Array.isArray(inc.kamyar_focus.sites)) {
+			const f = cur.kamyar_focus || { on: false, sites: [] };
+			next.kamyar_focus = { ...f, sites: [...new Set([...(f.sites || []), ...inc.kamyar_focus.sites.filter((x) => typeof x === "string")])] };
+		}
+		if (Array.isArray(inc.rubi_ical_urls) && window.ICal) {
+			const urls = inc.rubi_ical_urls.map((u) => ICal.normalizeUrl(u)).filter(Boolean);
+			next.rubi_ical_urls = [...new Set([...(cur.rubi_ical_urls || []), ...urls])];
+		}
+		if (obj(inc.kamyar_sounds) && !(cur.kamyar_sounds && cur.kamyar_sounds.playing)) next.kamyar_sounds = { ...inc.kamyar_sounds, playing: false, byFocus: false, endAt: 0 };
+		if (Object.keys(next).length) await chrome.storage.local.set(next);
+		const prefs = obj(local.prefs) || {};
+		for (const k of LOCAL_PREFS) {
+			const v = prefs[k];
+			if (typeof v !== "string") continue;
+			if (k === "hamyar_wall_id") { if (Themes.SHARED.test(v) && v !== Themes.activeWall()) await Themes.useWall(v).catch(() => {}); }
+			else if (k === "rubi_scale") window.UiScale?.set(v);
+			else try { localStorage.setItem(k, v); } catch {}
+		}
+	}
+	H.restoreLocal = restoreLocal;
+	$("exportBtn").addEventListener("click", async () => {
+		const blob = new Blob([JSON.stringify({ ...Store.get(), local: await localBackup() }, null, 2)], { type: "application/json" });
 		const a = el("a", { href: URL.createObjectURL(blob), download: `rubi-backup-${new Date().toISOString().slice(0, 10)}.json` });
 		a.click();
 		setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -985,21 +1033,26 @@
 		const f = e.target.files[0];
 		e.target.value = "";
 		if (!f) return;
+		let msg;
 		try {
 			const json = JSON.parse(await f.text());
 			if (window.DastyarImport && DastyarImport.isDastyar(json)) {
 				const res = DastyarImport.importInto(json, { replace: true });
-				$("settingsMsg").textContent = dastyarSummary(res);
+				msg = dastyarSummary(res);
 				if (res.undo) H.toast(t("dastyarReplaced"), { label: t("undo"), run: res.undo });
-				return;
+			} else {
+				const incoming = Store.normalize(json);
+				const n = Object.values(incoming.items).filter((i) => !i.deleted).length;
+				Store.replace(Store.merge(Store.get(), incoming), "local");
+				await restoreLocal(json.local);
+				msg = t("importedN", { n: num(n) });
 			}
-			const incoming = Store.normalize(json);
-			const n = Object.values(incoming.items).filter((i) => !i.deleted).length;
-			Store.replace(Store.merge(Store.get(), incoming), "local");
-			$("settingsMsg").textContent = t("importedN", { n: num(n) });
 		} catch {
-			$("settingsMsg").textContent = t("importBad");
+			msg = t("importBad");
 		}
+		$("settingsMsg").textContent = msg;
+		// The first-run setup opens the same file picker; tell it too.
+		window.dispatchEvent(new CustomEvent("rubi-imported", { detail: msg }));
 	});
 
 	/* ---------- moving from Dastyar ---------- */
@@ -1252,6 +1305,11 @@
 			if (source !== "other-tab") ChromeSync.schedulePush();
 		});
 		await ChromeSync.pull();
+		// 5.5: the background choices joined the synced settings; a computer that had its own sends them once.
+		if (setting("wallPrefs", undefined) === undefined) {
+			const p = Themes.prefs();
+			if (p.rotate !== "off" || p.set.length || p.order !== "seq" || p.dim !== 35) Store.setSetting("wallPrefs", p);
+		}
 		ChromeSync.schedulePush(800);
 		if (await Drive.isEnabled()) {
 			sync.last = await Drive.lastSync();
