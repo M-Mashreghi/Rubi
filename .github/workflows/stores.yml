@@ -1,0 +1,47 @@
+name: Stores
+
+# Sends a new version on main to the Chrome Web Store and Firefox Add-ons (tools/publish-stores.js, see SETUP.md).
+# Nothing is sent while "publish" in .github/stores.json is false. The daily run tries again when a store
+# was still reviewing the version before; a version that was already sent is never sent twice.
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json, .github/stores.json]
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stores
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is publishing on?
+        id: gate
+        run: echo "publish=$(jq -r .publish .github/stores.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.publish == 'true'
+        with:
+          node-version: 20
+      - name: Build
+        if: steps.gate.outputs.publish == 'true'
+        run: |
+          mkdir -p dist
+          git archive --format=zip -o dist/chrome.zip HEAD -- . ':!docs' ':!.github' ':!tests' ':!tools' ':!package.json'
+          tools/build-firefox.sh dist/firefox.zip
+      - name: Send to the stores
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node tools/publish-stores.js dist/chrome.zip dist/firefox.zip

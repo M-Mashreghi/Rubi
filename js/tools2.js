@@ -138,14 +138,15 @@
 	$("snipCancel").addEventListener("click", () => editSnippet(null));
 
 	/* ---------- printable month ---------- */
-	function printMonth() {
+	const PRINT_LINE = 3.55, PRINT_HEAD = 8.5; // mm in a day cell: one line of text, the numbers on top
+	async function printMonth() {
 		const cal = H.calOrder()[0], second = H.calOrder()[1];
 		const first = Cal.shown ? Cal.shown() : new Date();
 		const month = Cal.parts(cal, first).month;
 		const days = [];
 		for (let d = new Date(first); Cal.parts(cal, d).month === month; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12)) days.push(d);
 		const ws = Cal.weekStart(), weekend = Cal.weekendDays();
-		const title = new Intl.DateTimeFormat(`${I18n.locale}-u-ca-${cal}`, { month: "long", year: "numeric" }).format(first);
+		const title = $("calTitle").textContent; // the month on screen, already in the right word order
 		const sub = [days[0], days[days.length - 1]].map((d) => new Intl.DateTimeFormat(`${I18n.locale}-u-ca-${second}`, { month: "long", year: "numeric" }).format(d));
 		const wd = new Intl.DateTimeFormat(I18n.locale, { weekday: "long" });
 		const dayNum = (c, d) => new Intl.NumberFormat(I18n.locale).format(Cal.parts(c, d).day);
@@ -155,23 +156,45 @@
 		for (let i = 0; i < 7; i++) cells.push(el("div", { class: "pr-wd" + (weekend.includes((ws + i) % 7) ? " off" : "") }, wd.format(new Date(2024, 0, 7 + ((ws + i) % 7)))));
 		const lead = (first.getDay() - ws + 7) % 7;
 		for (let i = 0; i < lead; i++) cells.push(el("div", { class: "pr-day blank" }));
+		const rows = Math.ceil((lead + days.length) / 7);
+		// How many lines fit in one day; what doesn't fit is counted there and written out in the list below the month.
+		const room = Math.max(3, Math.floor((143 / rows - PRINT_HEAD) / PRINT_LINE));
+		const { map: google, fail } = window.GCal ? await GCal.byDay(days) : { map: {}, fail: false };
+		if (fail) H.toast(t("gcalFail"));
+		const list = [];
+		let cut = false;
+		const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 		for (const d of days) {
 			const occ = Cal.occasions(d);
 			const off = weekend.includes(d.getDay()) || occ.some((o) => o.off);
-			const evs = events.filter((ev) => EvCore.matches(ev, d));
-			const tds = todos.filter((x) => x.due === key(d));
+			const mine = [
+				...events.filter((ev) => EvCore.matches(ev, d)).map((ev) => ({ at: ev.start && !ev.allDay ? ev.start : "", time: ev.start && !ev.allDay ? ev.start : "", icon: ev.kind === "birthday" ? "🎂" : "", color: Events.colorOf(ev.color), text: ev.title })),
+				// A holiday that Rubi already lists isn't written twice.
+				...(google[key(d)] || []).filter((g) => !occ.some((o) => same(o.name, g.title))).map((g) => ({ at: g.allDay || key(g.start) !== key(d) ? "" : `${String(g.start.getHours()).padStart(2, "0")}:${String(g.start.getMinutes()).padStart(2, "0")}`, time: g.allDay || key(g.start) !== key(d) ? "" : g.timeText, color: g.color || "#4285f4", text: g.title })),
+				...todos.filter((x) => x.due === key(d)).map((x) => ({ at: x.time || "", time: x.time || "", icon: "☐", color: "#777", text: x.text }))
+			].sort((a, b) => a.at.localeCompare(b.at));
+			// Holidays first, then your own things, then the other occasions with the room that is left.
+			const line = (m) => el("div", { class: "pr-ev", style: `--c:${m.color}` }, m.icon ? el("i", {}, m.icon) : "", m.time ? el("b", {}, m.time) : "", el("span", { dir: "auto" }, m.text));
+			const holidays = occ.filter((o) => o.off), other = occ.filter((o) => !o.off);
+			const all = [...holidays.map((o) => el("div", { class: "pr-occ hol" }, o.emoji + " " + o.name)), ...mine.map(line), ...other.map((o) => el("div", { class: "pr-occ" }, o.emoji + " " + o.name))];
+			const show = all.length > room ? all.slice(0, room - 1) : all;
+			if (mine.length) list.push({ d, mine });
+			if (holidays.length + mine.length > show.length || mine.some((m) => (m.time + m.text).length > 24)) cut = true;
 			cells.push(el("div", { class: "pr-day" + (off ? " off" : "") },
 				el("div", { class: "pr-nums" }, el("b", {}, dayNum(cal, d)), el("small", {}, dayNum(second, d))),
-				...occ.slice(0, 3).map((o) => el("div", { class: "pr-occ" + (o.off ? " hol" : "") }, o.emoji + " " + o.name)),
-				...evs.slice(0, 3).map((ev) => el("div", { class: "pr-ev" }, (ev.kind === "birthday" ? "🎂 " : "• ") + (ev.start && !ev.allDay ? ev.start + " " : "") + ev.title)),
-				...tds.slice(0, 2).map((x) => el("div", { class: "pr-ev" }, "☐ " + x.text))));
+				...show, all.length > show.length ? el("div", { class: "pr-more" }, t("printMore", { n: num(all.length - show.length) })) : ""));
 		}
-		const rows = Math.ceil((lead + days.length) / 7);
+		const dayName = new Intl.DateTimeFormat(`${I18n.locale}-u-ca-${cal}`, { weekday: "long", day: "numeric", month: "long" });
 		$("printArea").replaceChildren(
 			el("div", { class: "pr-sheet", dir: I18n.rtl ? "rtl" : "ltr", style: `--rows:${rows}` },
 				el("header", { class: "pr-head" }, el("h1", {}, title), el("span", {}, sub[0] === sub[1] ? sub[0] : sub.join(" – ")), el("span", { class: "pr-brand" }, t("brandFull"))),
 				el("div", { class: "pr-grid" }, ...cells),
-				el("p", { class: "pr-notes" }, t("printNotes")))
+				el("p", { class: "pr-notes" }, t("printNotes"))),
+			// Second page, only when something didn't fit in its day: every event in full.
+			cut ? el("div", { class: "pr-sheet pr-list", dir: I18n.rtl ? "rtl" : "ltr" },
+				el("header", { class: "pr-head" }, el("h1", {}, t("printList")), el("span", {}, title)),
+				el("div", { class: "pr-cols" }, ...list.map(({ d, mine }) => el("section", {}, el("h2", {}, dayName.format(d)),
+					...mine.map((m) => el("p", { style: `--c:${m.color}` }, m.icon ? m.icon + " " : "", m.time ? el("b", {}, m.time + " ") : "", el("span", { dir: "auto" }, m.text))))))) : ""
 		);
 		setTimeout(() => window.print(), 50);
 	}

@@ -65,7 +65,15 @@
 				</div>
 				<div id="calGrid" class="cal-grid" role="grid"></div>
 				<p id="calInfo" class="cal-info muted"></p>
-				<div id="calEvents" class="cal-events"></div>
+				<div id="calEvents" class="cal-events">
+					<div id="evHead" class="ev-head"></div>
+					<form id="evQuick" class="ev-quick">
+						<textarea id="evQuickText" rows="1" dir="auto" maxlength="2000" data-i18n-ph="evQuickPh" data-i18n-title="evQuickTip"></textarea>
+						<button class="ev-quick-go" type="submit" data-i18n-title="evQuickAdd">＋</button>
+					</form>
+					<p id="evQuickHint" class="ev-quick-hint muted" data-i18n="evQuickTip"></p>
+					<div id="evBody" class="ev-body"></div>
+				</div>
 				<div id="calFoot" class="cal-foot"></div>
 			</section>
 		</div>
@@ -669,6 +677,8 @@
 				<button class="icon-btn small set-close" value="close" data-i18n-title="close" aria-label="close">✕</button>
 			</header>
 			<nav id="setNav" class="set-nav">
+				<div class="set-find"><input id="setSearch" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="setSearch" /></div>
+				<ul id="setFound" class="set-found" hidden></ul>
 				<button type="button" class="set-tab" data-sec="profile"><span class="set-ic">👤</span><span data-i18n="sec_profile"></span></button>
 				<hr />
 				<button type="button" class="set-tab" data-sec="background"><span class="set-ic">🖼️</span><span data-i18n="sec_background"></span></button>
@@ -683,203 +693,239 @@
 			</nav>
 			<div class="set-body">
 				<section class="set-sec" data-sec="profile">
-					<div class="prof-card">
-						<button id="avatarBtn" class="prof-avatar" type="button" data-i18n-title="changeAvatar"><span id="profAvatar"></span><span class="prof-cam">📷</span></button>
-						<input id="avatarInput" type="file" accept="image/*" hidden />
-						<strong id="profName" class="prof-name"></strong>
-						<span id="profEmail" class="muted small" dir="ltr"></span>
-						<button id="avatarRemove" class="link-btn" type="button" data-i18n="removeAvatar"></button>
-					</div>
-					<div class="set-card"><strong data-i18n="avChoose"></strong><div id="avatarPick"></div></div>
-					<div class="set-card acct">
-						<div class="acct-row">
-							<span class="acct-g">G</span>
-							<div class="grow"><strong data-i18n="googleAccount"></strong><p id="acctStatus" class="muted small"></p></div>
-							<button id="acctBtn" class="btn" type="button"></button>
+					<div class="set-pane" data-pane="me" data-title="st_me">
+						<div class="prof-card">
+							<button id="avatarBtn" class="prof-avatar" type="button" data-i18n-title="changeAvatar"><span id="profAvatar"></span><span class="prof-cam">📷</span></button>
+							<input id="avatarInput" type="file" accept="image/*" hidden />
+							<strong id="profName" class="prof-name"></strong>
+							<span id="profEmail" class="muted small" dir="ltr"></span>
+							<button id="avatarRemove" class="link-btn" type="button" data-i18n="removeAvatar"></button>
 						</div>
-						<p id="chromeSyncInfo" class="muted small"></p>
-						<p id="chromeSyncUsage" class="muted small"></p>
+						<div class="set-fields">
+							<label class="fld"><span data-i18n="yourName"></span><input id="nameInput" maxlength="40" data-i18n-ph="namePh" /></label>
+							<label class="fld"><span data-i18n="username"></span><input id="usernameInput" maxlength="30" dir="ltr" /></label>
+							<label class="fld"><span data-i18n="birthDate"></span><input id="bdayInput" type="date" /></label>
+						</div>
 					</div>
-					<div class="set-fields">
-						<label class="fld"><span data-i18n="yourName"></span><input id="nameInput" maxlength="40" data-i18n-ph="namePh" /></label>
-						<label class="fld"><span data-i18n="username"></span><input id="usernameInput" maxlength="30" dir="ltr" /></label>
-						<label class="fld"><span data-i18n="birthDate"></span><input id="bdayInput" type="date" /></label>
+					<div class="set-pane" data-pane="avatar" data-title="st_avatar">
+						<div class="set-card"><strong data-i18n="avChoose"></strong><div id="avatarPick"></div></div>
 					</div>
-					<div class="set-card setting-row" data-needs-oauth>
-						<div><strong data-i18n="drive"></strong><p id="driveInfo" class="muted small"></p></div>
-						<button id="driveBtn" class="btn" type="button"></button>
+					<div class="set-pane" data-pane="account" data-title="st_account">
+						<div class="set-card acct">
+							<div class="acct-row">
+								<span class="acct-g">G</span>
+								<div class="grow"><strong data-i18n="googleAccount"></strong><p id="acctStatus" class="muted small"></p></div>
+								<button id="acctBtn" class="btn" type="button"></button>
+							</div>
+							<p id="chromeSyncInfo" class="muted small"></p>
+							<p id="chromeSyncUsage" class="muted small"></p>
+						</div>
+						<div class="set-card setting-row" data-needs-oauth>
+							<div><strong data-i18n="drive"></strong><p id="driveInfo" class="muted small"></p></div>
+							<button id="driveBtn" class="btn" type="button"></button>
+						</div>
+					
 					</div>
 				</section>
 
 				<section class="set-sec" data-sec="background" hidden>
-					<h4 data-i18n="bingTitle"></h4>
-					<p class="muted small" data-i18n="bingHint"></p>
-					<div id="bingWalls" class="wall-grid builtin bing-grid"></div>
-					<p id="bingCredit" class="muted small bing-credit" hidden></p>
-					<div class="set-card slide-card">
-						<h4 data-i18n="slideTitle"></h4>
-						<p class="muted small" data-i18n="slideHint"></p>
+					<div class="set-pane" data-pane="pictures" data-title="st_pictures">
+						<h4 data-i18n="bingTitle"></h4>
+						<p class="muted small" data-i18n="bingHint"></p>
+						<div id="bingWalls" class="wall-grid builtin bing-grid"></div>
+						<p id="bingCredit" class="muted small bing-credit" hidden></p>
+						<h4 data-i18n="builtinWalls"></h4>
+						<div id="builtinWalls" class="wall-grid builtin"></div>
+					</div>
+					<div class="set-pane" data-pane="plain" data-title="st_colors">
+						<h4 data-i18n="colorWalls"></h4>
+						<div id="colorWalls" class="wall-grid colors"></div>
+					</div>
+					<div class="set-pane" data-pane="mine" data-title="st_mine">
+						<h4 data-i18n="wallpaper"></h4>
+						<p class="muted small" data-i18n="wallpaperHint"></p>
+						<div id="wallGrid" class="wall-grid"></div>
+						<input id="wallInput" type="file" accept="image/*" multiple hidden />
 						<div class="row wrap">
-							<label class="rot-row"><span data-i18n="wallRotate"></span>
-								<select id="wallRotate">
-									<option value="off" data-i18n="rotOff"></option>
-									<option value="tab" data-i18n="rotTab"></option>
-									<option value="h1" data-i18n="rotH1"></option>
-									<option value="h4" data-i18n="rotH4"></option>
-									<option value="h12" data-i18n="rotH12"></option>
-									<option value="d1" data-i18n="rotD1"></option>
-								</select>
-							</label>
-							<label class="rot-row"><span data-i18n="slideOrder"></span>
-								<select id="wallOrder">
-									<option value="seq" data-i18n="slideSeq"></option>
-									<option value="rand" data-i18n="slideRand"></option>
-								</select>
-							</label>
+							<button id="wallRemove" class="btn btn-ghost small" type="button" data-i18n="noWallpaper"></button>
 						</div>
-						<div class="row wrap slide-tools">
-							<span id="slideInfo" class="small"></span><span class="grow"></span>
-							<button id="slideMine" class="btn btn-ghost small" type="button" data-i18n="slideMine"></button>
-							<button id="slideBuiltin" class="btn btn-ghost small" type="button" data-i18n="slideBuiltin"></button>
-							<button id="slideClear" class="btn btn-ghost small" type="button" data-i18n="slideClear"></button>
+						<h4 data-i18n="videoBg"></h4>
+						<label class="drop-box"><input id="videoInput" type="file" accept="video/mp4,video/webm,video/*" hidden /><span class="drop-ic">⬆️</span><strong data-i18n="uploadVideo"></strong><small class="muted" data-i18n="videoHint"></small></label>
+						<div class="row wrap"><span id="videoInfo" class="muted small"></span><span class="grow"></span><button id="videoRemove" class="btn btn-ghost small" type="button" data-i18n="removeVideo"></button></div>
+					</div>
+					<div class="set-pane" data-pane="cam" data-title="st_cam">
+
+					</div>
+					<div class="set-pane" data-pane="rotate" data-title="st_rotate">
+						<div class="set-card slide-card">
+							<h4 data-i18n="slideTitle"></h4>
+							<p class="muted small" data-i18n="slideHint"></p>
+							<div class="row wrap">
+								<label class="rot-row"><span data-i18n="wallRotate"></span>
+									<select id="wallRotate">
+										<option value="off" data-i18n="rotOff"></option>
+										<option value="tab" data-i18n="rotTab"></option>
+										<option value="h1" data-i18n="rotH1"></option>
+										<option value="h4" data-i18n="rotH4"></option>
+										<option value="h12" data-i18n="rotH12"></option>
+										<option value="d1" data-i18n="rotD1"></option>
+									</select>
+								</label>
+								<label class="rot-row"><span data-i18n="slideOrder"></span>
+									<select id="wallOrder">
+										<option value="seq" data-i18n="slideSeq"></option>
+										<option value="rand" data-i18n="slideRand"></option>
+									</select>
+								</label>
+							</div>
+							<div class="row wrap slide-tools">
+								<span id="slideInfo" class="small"></span><span class="grow"></span>
+								<button id="slideMine" class="btn btn-ghost small" type="button" data-i18n="slideMine"></button>
+								<button id="slideBuiltin" class="btn btn-ghost small" type="button" data-i18n="slideBuiltin"></button>
+								<button id="slideClear" class="btn btn-ghost small" type="button" data-i18n="slideClear"></button>
+							</div>
 						</div>
 					</div>
-					<h4 data-i18n="colorWalls"></h4>
-					<div id="colorWalls" class="wall-grid colors"></div>
-					<h4 data-i18n="builtinWalls"></h4>
-					<div id="builtinWalls" class="wall-grid builtin"></div>
-					<h4 data-i18n="wallpaper"></h4>
-					<p class="muted small" data-i18n="wallpaperHint"></p>
-					<div id="wallGrid" class="wall-grid"></div>
-					<input id="wallInput" type="file" accept="image/*" multiple hidden />
-					<div class="row wrap">
-						<button id="wallRemove" class="btn btn-ghost small" type="button" data-i18n="noWallpaper"></button>
-					</div>
-					<h4 data-i18n="videoBg"></h4>
-					<label class="drop-box"><input id="videoInput" type="file" accept="video/mp4,video/webm,video/*" hidden /><span class="drop-ic">⬆️</span><strong data-i18n="uploadVideo"></strong><small class="muted" data-i18n="videoHint"></small></label>
-					<div class="row wrap"><span id="videoInfo" class="muted small"></span><span class="grow"></span><button id="videoRemove" class="btn btn-ghost small" type="button" data-i18n="removeVideo"></button></div>
-					<label id="wallDimRow" class="range-row"><span data-i18n="wallDim"></span><input id="wallDim" type="range" min="0" max="80" step="5" /></label>
-					<div id="boxAlphaRows">
-						<h4 data-i18n="boxAlphaTitle"></h4>
-						<p class="muted small" data-i18n="boxAlphaHint"></p>
-						<p id="boxAlphaNoWall" class="small warn-note" data-i18n="boxAlphaNoWall"></p>
-						<label class="range-row"><span data-i18n="boxAlphaIdle"></span><input id="boxAlpha" type="range" min="0" max="100" step="5" /><output id="boxAlphaOut" class="small muted"></output></label>
-						<label class="range-row"><span data-i18n="boxAlphaHover"></span><input id="boxAlphaH" type="range" min="0" max="100" step="5" /><output id="boxAlphaHOut" class="small muted"></output></label>
-						<button id="boxAlphaReset" class="link-btn" type="button" data-i18n="resetDefault"></button>
+					<div class="set-pane" data-pane="clear" data-title="st_clear">
+						<label id="wallDimRow" class="range-row"><span data-i18n="wallDim"></span><input id="wallDim" type="range" min="0" max="80" step="5" /></label>
+						<div id="boxAlphaRows">
+							<h4 data-i18n="boxAlphaTitle"></h4>
+							<p class="muted small" data-i18n="boxAlphaHint"></p>
+							<p id="boxAlphaNoWall" class="small warn-note" data-i18n="boxAlphaNoWall"></p>
+							<label class="range-row"><span data-i18n="boxAlphaIdle"></span><input id="boxAlpha" type="range" min="0" max="100" step="5" /><output id="boxAlphaOut" class="small muted"></output></label>
+							<label class="range-row"><span data-i18n="boxAlphaHover"></span><input id="boxAlphaH" type="range" min="0" max="100" step="5" /><output id="boxAlphaHOut" class="small muted"></output></label>
+							<button id="boxAlphaReset" class="link-btn" type="button" data-i18n="resetDefault"></button>
+						</div>
+					
 					</div>
 				</section>
 
 				<section class="set-sec" data-sec="theme" hidden>
-					<h4 data-i18n="colorTheme"></h4>
-					<div id="modeRow" class="circle-row"></div>
-					<details class="more-themes"><summary data-i18n="moreThemes"></summary><div id="themeGrid" class="theme-grid" role="radiogroup"></div></details>
-					<h4 data-i18n="primaryColor"></h4>
-					<div id="accentRow" class="circle-row"></div>
-					<div class="row wrap theme-extra">
-						<label class="color-pick"><span data-i18n="customAccent"></span><input id="accentInput" type="color" /></label>
-						<button id="accentReset" class="btn btn-ghost small" type="button" data-i18n="resetColor"></button>
+					<div class="set-pane" data-pane="colors" data-title="st_colors">
+						<h4 data-i18n="colorTheme"></h4>
+						<div id="modeRow" class="circle-row"></div>
+						<details class="more-themes"><summary data-i18n="moreThemes"></summary><div id="themeGrid" class="theme-grid" role="radiogroup"></div></details>
+						<h4 data-i18n="primaryColor"></h4>
+						<div id="accentRow" class="circle-row"></div>
+						<div class="row wrap theme-extra">
+							<label class="color-pick"><span data-i18n="customAccent"></span><input id="accentInput" type="color" /></label>
+							<button id="accentReset" class="btn btn-ghost small" type="button" data-i18n="resetColor"></button>
+						</div>
 					</div>
-					<h4 data-i18n="font"></h4>
-					<div id="fontGrid" class="font-grid"></div>
-					<h4 data-i18n="uiScale"></h4>
-					<p class="muted small" data-i18n="uiScaleHint"></p>
-					<div id="scaleRow" class="scale-row"></div>
+					<div class="set-pane" data-pane="font" data-title="st_font">
+						<h4 data-i18n="font"></h4>
+						<div id="fontGrid" class="font-grid"></div>
+					</div>
+					<div class="set-pane" data-pane="size" data-title="st_size">
+						<h4 data-i18n="uiScale"></h4>
+						<p class="muted small" data-i18n="uiScaleHint"></p>
+						<div id="scaleRow" class="scale-row"></div>
+					
+					</div>
 				</section>
 
 				<section class="set-sec" data-sec="general" hidden>
-					<div class="set-fields grid2">
-						<label class="fld"><span data-i18n="language"></span><select id="langSelect"></select></label>
-						<label class="fld"><span data-i18n="searchEngine"></span>
-							<select id="engineSelect">
-								<option value="google">Google</option>
-								<option value="bing">Bing</option>
-								<option value="duckduckgo">DuckDuckGo</option>
-								<option value="brave">Brave Search</option>
-								<option value="yandex">Yandex</option>
-							</select>
-						</label>
-						<label class="fld"><span data-i18n="baseCurrency"></span>
-							<select id="baseSelect"><option>USD</option><option>EUR</option><option>CHF</option><option>GBP</option><option>CAD</option><option>TRY</option></select>
-						</label>
+					<div class="set-pane" data-pane="basics" data-title="st_basics">
+						<div class="set-fields grid2">
+							<label class="fld"><span data-i18n="language"></span><select id="langSelect"></select></label>
+							<label class="fld"><span data-i18n="searchEngine"></span>
+								<select id="engineSelect">
+									<option value="google">Google</option>
+									<option value="bing">Bing</option>
+									<option value="duckduckgo">DuckDuckGo</option>
+									<option value="brave">Brave Search</option>
+									<option value="yandex">Yandex</option>
+								</select>
+							</label>
+							<label class="fld"><span data-i18n="baseCurrency"></span>
+								<select id="baseSelect"><option>USD</option><option>EUR</option><option>CHF</option><option>GBP</option><option>CAD</option><option>TRY</option></select>
+							</label>
+						</div>
+						<label class="tog-card"><span class="tc-ic">🧠</span><span class="grow"><strong data-i18n="smartBm"></strong><small class="muted" data-i18n="smartBmHint"></small></span><input id="smartBmChk" class="switch" type="checkbox" /></label>
+						<div id="welcomeSoundBox" class="ws-box"></div>
+						<h4 data-i18n="songKeyTitle"></h4>
+						<label class="fld"><span data-i18n="songKey"></span><input id="auddInput" dir="ltr" autocomplete="off" spellcheck="false" /></label>
+						<p class="muted small" data-i18n="songKeyHint"></p>
+						<button id="showKeys" class="btn btn-ghost" type="button" data-i18n="keyboardShortcuts"></button>
+					
 					</div>
-					<label class="tog-card"><span class="tc-ic">🧠</span><span class="grow"><strong data-i18n="smartBm"></strong><small class="muted" data-i18n="smartBmHint"></small></span><input id="smartBmChk" class="switch" type="checkbox" /></label>
-					<div id="welcomeSoundBox" class="ws-box"></div>
-					<button id="manageBtnSet" class="btn btn-ghost manage-btn" type="button">🧩 <span data-i18n="manageTitle"></span></button>
-					<h4 data-i18n="widgets"></h4>
-					<div id="widgetToggles" class="toggles"></div>
-					<h4 data-i18n="tickerRates"></h4>
-					<p class="muted small" data-i18n="tickerRatesHint"></p>
-					<div id="tickerToggles" class="toggles"></div>
-					<h4 data-i18n="songKeyTitle"></h4>
-					<label class="fld"><span data-i18n="songKey"></span><input id="auddInput" dir="ltr" autocomplete="off" spellcheck="false" /></label>
-					<p class="muted small" data-i18n="songKeyHint"></p>
-					<h4 data-i18n="stocksTitle"></h4>
-					<p class="muted small" data-i18n="stocksHint"></p>
-					<label class="fld"><span data-i18n="stocksSymbols"></span><input id="stocksInput" dir="ltr" autocomplete="off" spellcheck="false" placeholder="NVDA, AAPL, ^GSPC, ^IXIC" /></label>
-					<label class="fld"><span data-i18n="navasanKey"></span><input id="navasanInput" dir="ltr" autocomplete="off" spellcheck="false" /></label>
-					<p class="muted small" data-i18n="navasanHint"></p>
-					<button id="showKeys" class="btn btn-ghost" type="button" data-i18n="keyboardShortcuts"></button>
+					<div class="set-pane" data-pane="boxes" data-title="st_boxes">
+						<button id="manageBtnSet" class="btn btn-ghost manage-btn" type="button">🧩 <span data-i18n="manageTitle"></span></button>
+						<h4 data-i18n="widgets"></h4>
+						<div id="widgetToggles" class="toggles"></div>
+					</div>
+					<div class="set-pane" data-pane="rates" data-title="st_rates">
+						<h4 data-i18n="tickerRates"></h4>
+						<p class="muted small" data-i18n="tickerRatesHint"></p>
+						<div id="tickerToggles" class="toggles"></div>
+						<h4 data-i18n="stocksTitle"></h4>
+						<p class="muted small" data-i18n="stocksHint"></p>
+						<label class="fld"><span data-i18n="stocksSymbols"></span><input id="stocksInput" dir="ltr" autocomplete="off" spellcheck="false" placeholder="NVDA, AAPL, ^GSPC, ^IXIC" /></label>
+						<label class="fld"><span data-i18n="navasanKey"></span><input id="navasanInput" dir="ltr" autocomplete="off" spellcheck="false" /></label>
+						<p class="muted small" data-i18n="navasanHint"></p>
+					</div>
 				</section>
 
 				<section class="set-sec" data-sec="calendar" hidden>
-					<div class="set-fields grid2">
-						<label class="fld"><span data-i18n="mainCalendar"></span>
-							<select id="calSelect">
-								<option value="persian" data-i18n="calPersian"></option>
-								<option value="gregory" data-i18n="calGregory"></option>
-								<option value="islamic-umalqura" data-i18n="calIslamic"></option>
-							</select>
-						</label>
-						<label class="fld"><span data-i18n="weekStart"></span>
-							<select id="weekStartSelect">
-								<option value="" data-i18n="wsAuto"></option>
-								<option value="6" data-i18n="wsSat"></option>
-								<option value="0" data-i18n="wsSun"></option>
-								<option value="1" data-i18n="wsMon"></option>
-							</select>
-						</label>
+					<div class="set-pane" data-pane="basics" data-title="st_basics">
+						<div class="set-fields grid2">
+							<label class="fld"><span data-i18n="mainCalendar"></span>
+								<select id="calSelect">
+									<option value="persian" data-i18n="calPersian"></option>
+									<option value="gregory" data-i18n="calGregory"></option>
+									<option value="islamic-umalqura" data-i18n="calIslamic"></option>
+								</select>
+							</label>
+							<label class="fld"><span data-i18n="weekStart"></span>
+								<select id="weekStartSelect">
+									<option value="" data-i18n="wsAuto"></option>
+									<option value="6" data-i18n="wsSat"></option>
+									<option value="0" data-i18n="wsSun"></option>
+									<option value="1" data-i18n="wsMon"></option>
+								</select>
+							</label>
+						</div>
+						<div class="set-card setting-row">
+							<div><strong data-i18n="shTitle"></strong><p class="muted small" data-i18n="shIntro"></p></div>
+							<button id="shOpenSet" class="btn btn-ghost" type="button" data-i18n="shOpen"></button>
+						</div>
+						<label class="tog-card"><span class="tc-ic">🎉</span><span class="grow"><strong data-i18n="seasonal"></strong><small class="muted" data-i18n="seasonalHint"></small></span><input id="seasonalChk" class="switch" type="checkbox" /></label>
 					</div>
-					<label class="tog-card"><span class="tc-ic">🕌</span><span class="grow"><strong data-i18n="salatRemind"></strong><small class="muted" data-i18n="salatRemindHint"></small></span><input id="salatChk" class="switch" type="checkbox" /></label>
-					<div id="salatOpts" class="salat-opts" hidden>
-						<label class="check"><input id="salatFajr" type="checkbox" /> <span data-i18n="salatFajr"></span></label>
-						<label class="check"><input id="salatAsr" type="checkbox" /> <span data-i18n="salatAsr"></span></label>
-						<label class="check"><input id="salatIsha" type="checkbox" /> <span data-i18n="salatIsha"></span></label>
-						<label class="fld"><span data-i18n="salatWhen"></span>
-							<select id="salatBefore">
-								<option value="0" data-i18n="salatAll"></option>
-								<option value="60" data-i18n="salat60"></option>
-								<option value="30" data-i18n="salat30"></option>
-								<option value="15" data-i18n="salat15"></option>
-							</select>
-						</label>
-						<p class="muted small" data-i18n="salatNote"></p>
+					<div class="set-pane" data-pane="google" data-title="st_google">
+						<div id="gcalCard"></div>
 					</div>
-					<h4 data-i18n="calEvents"></h4>
-					<div class="set-card setting-row">
-						<div><strong data-i18n="shTitle"></strong><p class="muted small" data-i18n="shIntro"></p></div>
-						<button id="shOpenSet" class="btn btn-ghost" type="button" data-i18n="shOpen"></button>
+					<div class="set-pane" data-pane="occ" data-title="st_occ">
+						<p class="muted small" data-i18n="calEventsHint"></p>
+						<label class="tog-card"><span class="tc-ic">🇮🇷</span><span class="grow"><strong data-i18n="iranHolidays"></strong></span><input id="iranHol" class="switch" type="checkbox" /></label>
+						<label class="tog-card"><span class="tc-ic">🌍</span><span class="grow"><strong data-i18n="worldDaysLabel"></strong></span><input id="worldDays" class="switch" type="checkbox" /></label>
+						<div id="occCats"></div>
+					
 					</div>
-					<label class="tog-card"><span class="tc-ic">🎉</span><span class="grow"><strong data-i18n="seasonal"></strong><small class="muted" data-i18n="seasonalHint"></small></span><input id="seasonalChk" class="switch" type="checkbox" /></label>
-					<p class="muted small" data-i18n="calEventsHint"></p>
-					<label class="tog-card"><span class="tc-ic">🇮🇷</span><span class="grow"><strong data-i18n="iranHolidays"></strong></span><input id="iranHol" class="switch" type="checkbox" /></label>
-					<label class="tog-card"><span class="tc-ic">🌍</span><span class="grow"><strong data-i18n="worldDaysLabel"></strong></span><input id="worldDays" class="switch" type="checkbox" /></label>
-					<div id="occCats"></div>
+					<div class="set-pane" data-pane="salat" data-title="st_salat">
+						<label class="tog-card"><span class="tc-ic">🕌</span><span class="grow"><strong data-i18n="salatRemind"></strong><small class="muted" data-i18n="salatRemindHint"></small></span><input id="salatChk" class="switch" type="checkbox" /></label>
+						<div id="salatOpts" class="salat-opts" hidden>
+							<label class="check"><input id="salatFajr" type="checkbox" /> <span data-i18n="salatFajr"></span></label>
+							<label class="check"><input id="salatAsr" type="checkbox" /> <span data-i18n="salatAsr"></span></label>
+							<label class="check"><input id="salatIsha" type="checkbox" /> <span data-i18n="salatIsha"></span></label>
+							<label class="fld"><span data-i18n="salatWhen"></span>
+								<select id="salatBefore">
+									<option value="0" data-i18n="salatAll"></option>
+									<option value="60" data-i18n="salat60"></option>
+									<option value="30" data-i18n="salat30"></option>
+									<option value="15" data-i18n="salat15"></option>
+								</select>
+							</label>
+							<p class="muted small" data-i18n="salatNote"></p>
+						</div>
+					</div>
 				</section>
 
 				<section class="set-sec" data-sec="privacy" hidden>
 					<label class="tog-card"><span class="tc-ic">🕘</span><span class="grow"><strong data-i18n="searchHistTitle"></strong><small class="muted" data-i18n="searchHistory"></small></span><input id="searchHistChk" class="switch" type="checkbox" /></label>
 					<button id="clearHist" class="link-btn" type="button" data-i18n="clearHistory"></button>
-					<div class="set-card gcal-card">
-						<div class="setting-row">
-							<div><strong data-i18n="gcal"></strong><p id="gcalInfo" class="muted small"></p></div>
-							<span id="gcalBtnWrap" hidden><button id="gcalBtn" class="btn btn-ghost" type="button"></button></span>
-						</div>
-						<ul id="icalList" class="ical-list"></ul>
-						<div class="row">
-							<input id="icalUrl" class="grow" type="url" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics" data-i18n-title="icalLabel" />
-							<button id="icalAdd" class="btn" type="button" data-i18n="icalAdd"></button>
-						</div>
-						<details class="small muted"><summary data-i18n="icalHowTitle"></summary><p data-i18n="icalHow"></p></details>
+					<div class="set-card setting-row">
+						<div><strong data-i18n="gcal"></strong><p class="muted small" data-i18n="gcRead"></p></div>
+						<button id="gcalOpenSet" class="btn btn-ghost" type="button" data-i18n="shOpen"></button>
 					</div>
 					<p class="muted small" data-i18n="privacyNote"></p>
 				</section>
@@ -935,7 +981,7 @@
 		</form>
 	</dialog>
 
-	<dialog id="eventDialog" class="dialog small">
+	<dialog id="eventDialog" class="dialog small event-dlg">
 		<form id="eventForm" method="dialog" class="dialog-body">
 			<div class="page-head">
 				<h3 id="eventDialogTitle"></h3>

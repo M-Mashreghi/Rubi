@@ -76,7 +76,9 @@ function i18nParity() {
 		await page.waitForTimeout(250);
 	}
 	check("setup opens on first run (before the tour)", await page.evaluate(() => !document.getElementById("setup").hidden && document.getElementById("tour").hidden), await page.evaluate(() => ({ setup: document.getElementById("setup").hidden, tour: document.getElementById("tour").hidden, ls: Object.keys(localStorage), wall: localStorage.getItem("hamyar_wall_id") })));
-	await page.click("#setupNext"); // welcome → data
+	await page.click("#setupNext"); // welcome → Google Calendar
+	check("setup offers Google Calendar right after the welcome", await page.evaluate(() => document.getElementById("setupBody").dataset.step === "gcal" && !!document.querySelector("#setupBody .gc-google") && !!document.querySelector("#setupBody .gc-link .gc-url")));
+	await page.click("#setupNext"); // Google Calendar → data
 	await page.click("#setupNext"); // data → you
 	await page.click("#setupBody .av-btn >> nth=9");
 	check("an avatar can be picked in setup", (await page.evaluate(() => H.setting("avatar", ""))) === "avatars/man-2.svg");
@@ -94,7 +96,7 @@ function i18nParity() {
 	check("setup background step: ✓ builds a rotating set that turns rotation on and is saved with the synced settings; Bing and own pictures are offered", bgStep.every(Boolean), bgStep);
 	await page.click("#setupNext"); // background → calendar
 	await page.click('#setupBody .setup-langs >> nth=0 >> .setup-chip >> nth=1');
-	check("setup calendar step: main calendar and the Google Calendar link", await page.evaluate(() => H.setting("calendar", "") === "gregory" && !!document.querySelector('#setupBody input[type="url"]')));
+	check("setup calendar step: main calendar", await page.evaluate(() => H.setting("calendar", "") === "gregory"));
 	await page.evaluate(() => Store.setSetting("calendar", undefined)); // back to the language's own calendar
 	await page.click("#setupNext"); // calendar → boxes
 	check("prayer reminder starts off in setup", await page.evaluate(() => [...document.querySelectorAll("#setupBody .manage-item")].some((x) => /prayer|نماز/i.test(x.textContent) && !x.querySelector("input").checked)));
@@ -718,20 +720,78 @@ function i18nParity() {
 	check("Bing picture of the day, a rotating set picked with ✓ (random and in order), Bing in the set, saving an earlier day, and 'No wallpaper'", walls.every(Boolean), walls);
 	const ical = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-		document.getElementById("icalUrl").value = "https://example.com/x.ics";
-		document.getElementById("icalAdd").click();
+		const card = document.getElementById("gcalCard");
+		card.querySelector(".gc-url").value = "https://example.com/x.ics";
+		card.querySelector(".gc-url").dispatchEvent(new Event("input"));
+		card.querySelector(".gc-add").click();
 		await wait(100);
-		const rejected = document.getElementById("settingsMsg").textContent === t("icalBad");
+		const rejected = card.querySelector(".gc-msg").textContent === t("icalBad") && !card.classList.contains("on");
 		await chrome.storage.local.set({ rubi_ical_urls: ["https://calendar.google.com/calendar/ical/test%40gmail.com/private-abc/basic.ics"] });
 		const on = await GCal.isOn();
 		const now = new Date(), from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 		const list = await GCal.events(from, new Date(+from + 7 * 86400000));
 		await GCal.renderSettings();
-		const named = document.getElementById("icalList").textContent.includes("Test cal");
-		await chrome.storage.local.remove("rubi_ical_urls");
-		return [rejected, on, list.length === 3, list[0].title === "Rubi ical test", /calendar\.google\.com\/calendar\/r\/day\//.test(list[0].link), named];
+		const named = card.querySelector(".gc-list").textContent.includes("Test cal") && card.classList.contains("on");
+		// The printed month has the Google events, the first day of the month from midnight on.
+		const print = window.print;
+		window.print = () => {};
+		document.getElementById("calTitle").click();
+		await wait(300);
+		document.getElementById("calPrint").click();
+		await wait(400);
+		window.print = print;
+		const printed = document.getElementById("printArea").textContent.includes("Rubi ical test");
+		const onHome = document.getElementById("evBody").textContent.includes("Rubi ical test");
+		card.querySelector(".gc-off").click();
+		await wait(200);
+		const off = !(await GCal.isOn()) && !card.classList.contains("on");
+		return [printed, onHome, off, rejected, on, list.length === 3, list[0].title === "Rubi ical test", /calendar\.google\.com\/calendar\/r\/day\//.test(list[0].link), named];
 	});
 	check("Google Calendar's secret iCal address: a wrong link is refused, a daily event shows 3 times with its calendar's name", ical.every(Boolean), ical);
+	const quick = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		const box = document.getElementById("evQuickText"), n = Store.list("event").length;
+		box.value = "۱۵:۳۰-۱۶:۰۰ Dentist\nbring the card";
+		box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+		await wait(200);
+		const ev = Store.list("event").at(-1);
+		const made = Store.list("event").length === n + 1 && ev.title === "Dentist" && ev.start === "15:30" && ev.end === "16:00" && ev.desc === "bring the card" && !ev.allDay;
+		const shown = document.getElementById("evBody").textContent.includes("Dentist") && box.value === "";
+		const p = Cal.parseQuick("25:90 odd"), q = Cal.parseQuick("Lunch");
+		document.querySelector(".ev-size").click();
+		await wait(100);
+		const week = [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length;
+		document.querySelector(".ev-size").click();
+		await wait(100);
+		Store.remove(ev.id);
+		return [made, shown, p.title === "25:90 odd" && !p.start, q.title === "Lunch" && !q.start, week >= 1 && week <= 7, [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length >= 29];
+	});
+	check("an event typed under the calendar is saved with its times and description; the month folds to a week and back", quick.every(Boolean), quick);
+	const tabs = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		H.settingsSection("calendar/google");
+		await wait(200);
+		const open = !document.getElementById("gcalCard").closest(".set-pane").hidden && document.querySelectorAll('.set-sec[data-sec="calendar"] > .set-pane:not([hidden])').length === 1;
+		// Every tab shows something, and every setting sits in exactly one tab.
+		const empty = [];
+		for (const s of document.querySelectorAll(".set-tab")) {
+			s.click();
+			for (const b of document.querySelectorAll(`.set-sec[data-sec="${s.dataset.sec}"] .set-subtab`)) {
+				b.click();
+				const p = document.querySelector(`.set-sec[data-sec="${s.dataset.sec}"] > .set-pane:not([hidden])`);
+				if (!b.textContent || p.offsetHeight < 30) empty.push(s.dataset.sec + "/" + b.dataset.pane);
+			}
+		}
+		const find = document.getElementById("setSearch");
+		find.value = t("weekStart");
+		find.dispatchEvent(new Event("input"));
+		const hit = document.querySelector("#setFound button");
+		hit.click();
+		const found = document.getElementById("weekStartSelect").offsetParent !== null && document.getElementById("setFound").hidden;
+		document.getElementById("settingsDialog").close();
+		return [open, empty.length === 0 || empty, found];
+	});
+	check("settings: a link opens the right tab, no tab is empty, and search jumps to a setting", tabs.every((x) => x === true), tabs);
 	check("no page errors", errors.length === 0, errors);
 	await ctx.close();
 	console.log(`\n${passed} passed, ${failed} failed`);
