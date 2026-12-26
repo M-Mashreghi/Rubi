@@ -750,23 +750,28 @@ function i18nParity() {
 	check("Google Calendar's secret iCal address: a wrong link is refused, a daily event shows 3 times with its calendar's name", ical.every(Boolean), ical);
 	const quick = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-		const box = document.getElementById("evQuickText"), n = Store.list("event").length;
-		box.value = "۱۵:۳۰-۱۶:۰۰ Dentist\nbring the card";
-		box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+		const $ = (id) => document.getElementById(id), n = Store.list("event").length;
+		document.querySelector(".ev-new").click();
+		const open = $("eventDialog").open, cal = document.querySelector(".w-calendar").getBoundingClientRect(), dlg = $("eventDialog").getBoundingClientRect();
+		const beside = dlg.right <= cal.left || dlg.left >= cal.right;
+		$("evTitle").value = "Dentist";
+		$("evStart").value = "15:30";
+		$("evEnd").value = "16:00";
+		$("evDesc").value = "bring the card";
+		$("eventForm").querySelector('[value="save"]').click();
 		await wait(200);
 		const ev = Store.list("event").at(-1);
 		const made = Store.list("event").length === n + 1 && ev.title === "Dentist" && ev.start === "15:30" && ev.end === "16:00" && ev.desc === "bring the card" && !ev.allDay;
-		const shown = document.getElementById("evBody").textContent.includes("Dentist") && box.value === "";
-		const p = Cal.parseQuick("25:90 odd"), q = Cal.parseQuick("Lunch");
-		document.querySelector(".ev-size").click();
+		const shown = $("evBody").textContent.includes("Dentist") && !$("eventDialog").open;
+		$("evFold").click();
 		await wait(100);
 		const week = [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length;
-		document.querySelector(".ev-size").click();
+		$("evFold").click();
 		await wait(100);
 		Store.remove(ev.id);
-		return [made, shown, p.title === "25:90 odd" && !p.start, q.title === "Lunch" && !q.start, week >= 1 && week <= 7, [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length >= 29];
+		return [open, beside, made, shown, week >= 1 && week <= 7, [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length >= 29];
 	});
-	check("an event typed under the calendar is saved with its times and description; the month folds to a week and back", quick.every(Boolean), quick);
+	check("the add button under the calendar opens the editor beside the month and saves the event; the month folds to a week and back", quick.every(Boolean), quick);
 	const tabs = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		H.settingsSection("calendar/google");

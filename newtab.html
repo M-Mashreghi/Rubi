@@ -66,12 +66,8 @@
 				<div id="calGrid" class="cal-grid" role="grid"></div>
 				<p id="calInfo" class="cal-info muted"></p>
 				<div id="calEvents" class="cal-events">
+					<button id="evFold" class="ev-fold" type="button"></button>
 					<div id="evHead" class="ev-head"></div>
-					<form id="evQuick" class="ev-quick">
-						<textarea id="evQuickText" rows="1" dir="auto" maxlength="2000" data-i18n-ph="evQuickPh" data-i18n-title="evQuickTip"></textarea>
-						<button class="ev-quick-go" type="submit" data-i18n-title="evQuickAdd">＋</button>
-					</form>
-					<p id="evQuickHint" class="ev-quick-hint muted" data-i18n="evQuickTip"></p>
 					<div id="evBody" class="ev-body"></div>
 				</div>
 				<div id="calFoot" class="cal-foot"></div>
@@ -982,49 +978,64 @@
 	</dialog>
 
 	<dialog id="eventDialog" class="dialog small event-dlg">
-		<form id="eventForm" method="dialog" class="dialog-body">
-			<div class="page-head">
-				<h3 id="eventDialogTitle"></h3>
-				<span class="grow"></span>
+		<form id="eventForm" method="dialog" class="evd">
+			<div class="evd-top">
+				<h3 id="eventDialogTitle" class="visually-hidden"></h3>
 				<div class="seg" role="tablist">
 					<button class="seg-btn" data-kind="event" type="button" data-i18n="kindEvent"></button>
 					<button class="seg-btn" data-kind="birthday" type="button" data-i18n="kindBirthday"></button>
 				</div>
+				<span class="grow"></span>
+				<button id="evClose" class="evd-x" type="button" data-i18n-title="close">✕</button>
 			</div>
-			<input id="evTitle" dir="auto" maxlength="200" required class="note-title-input" />
-			<div class="grid2">
-				<label><span id="evDateLabel" data-i18n="date"></span><input id="evDate" type="date" required /></label>
-				<label class="check ev-noyear"><input id="evNoYear" type="checkbox" /> <span data-i18n="noYear"></span></label>
-				<label class="check ev-allday"><input id="evAllDay" type="checkbox" /> <span data-i18n="allDay"></span></label>
-				<span class="ev-allday"></span>
-				<label class="ev-time"><span data-i18n="startTime"></span><input id="evStart" type="time" /></label>
-				<label class="ev-time"><span data-i18n="endTime"></span><input id="evEnd" type="time" /></label>
-				<label class="ev-repeat"><span data-i18n="repeat"></span>
-					<select id="evRepeat">
-						<option value="" data-i18n="rpNone"></option>
-						<option value="daily" data-i18n="rpDaily"></option>
-						<option value="weekdays" data-i18n="rpWeekdays"></option>
-						<option value="weekly" data-i18n="rpWeekly"></option>
-						<option value="monthly" data-i18n="rpMonthly"></option>
-						<option value="yearly" data-i18n="rpYearly"></option>
-					</select>
-				</label>
-				<label class="ev-cal"><span data-i18n="repeatCal"></span>
-					<select id="evCal">
-						<option value="persian" data-i18n="calPersian"></option>
-						<option value="gregory" data-i18n="calGregory"></option>
-						<option value="islamic-umalqura" data-i18n="calIslamic"></option>
-					</select>
-				</label>
-				<label><span data-i18n="reminder"></span><select id="evRemind"></select></label>
+			<input id="evTitle" dir="auto" maxlength="200" required class="evd-title" />
+			<div class="evd-row">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
+				<div class="evd-cell">
+					<span id="evDateLabel" class="visually-hidden" data-i18n="date"></span>
+					<input id="evDate" type="date" required aria-labelledby="evDateLabel" />
+					<label class="check ev-noyear"><input id="evNoYear" type="checkbox" /> <span data-i18n="noYear"></span></label>
+					<p id="evDateHint" class="muted"></p>
+				</div>
 			</div>
-			<p id="evDateHint" class="muted small"></p>
-			<textarea id="evDesc" dir="auto" rows="2" data-i18n-ph="description"></textarea>
-			<div id="evColors" class="swatches"></div>
-			<div class="dialog-actions">
-				<button id="evDelete" class="btn btn-danger" type="button" data-i18n="delete"></button>
-				<span></span>
-				<button class="btn btn-ghost" value="cancel" formnovalidate data-i18n="cancel"></button>
+			<div class="evd-row ev-allday">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+				<div class="evd-cell">
+					<span class="ev-time evd-times"><input id="evStart" type="time" data-i18n-title="startTime" /><i>–</i><input id="evEnd" type="time" data-i18n-title="endTime" /></span>
+					<label class="check"><input id="evAllDay" type="checkbox" class="switch" /> <span data-i18n="allDay"></span></label>
+				</div>
+			</div>
+			<div class="evd-row evd-desc">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+				<textarea id="evDesc" dir="auto" rows="5" data-i18n-ph="description"></textarea>
+			</div>
+			<div class="evd-row">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg>
+				<div class="evd-cell evd-opts">
+					<label><span data-i18n="reminder"></span><select id="evRemind"></select></label>
+					<label class="ev-repeat"><span data-i18n="repeat"></span>
+						<select id="evRepeat">
+							<option value="" data-i18n="rpNone"></option>
+							<option value="daily" data-i18n="rpDaily"></option>
+							<option value="weekdays" data-i18n="rpWeekdays"></option>
+							<option value="weekly" data-i18n="rpWeekly"></option>
+							<option value="monthly" data-i18n="rpMonthly"></option>
+							<option value="yearly" data-i18n="rpYearly"></option>
+						</select>
+					</label>
+					<label class="ev-cal"><span data-i18n="repeatCal"></span>
+						<select id="evCal">
+							<option value="persian" data-i18n="calPersian"></option>
+							<option value="gregory" data-i18n="calGregory"></option>
+							<option value="islamic-umalqura" data-i18n="calIslamic"></option>
+						</select>
+					</label>
+				</div>
+			</div>
+			<div class="evd-foot">
+				<div id="evColors" class="swatches"></div>
+				<span class="grow"></span>
+				<button id="evDelete" class="btn btn-ghost evd-del" type="button" data-i18n="delete"></button>
 				<button class="btn" value="save" data-i18n="save"></button>
 			</div>
 		</form>
