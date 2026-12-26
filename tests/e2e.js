@@ -754,20 +754,20 @@ function i18nParity() {
 	const quick = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		const $ = (id) => document.getElementById(id), n = Store.list("event").length;
+		const until = async (f) => { for (let i = 0; i < 50 && !f(); i++) await wait(100); return !!f(); }; // CI machines are slow
 		// The day's little window: resting on a day shows it, a line in it adds an event, "more details" opens the editor.
 		const pop = $("dayPop"), cell = () => document.querySelector("#calGrid .cal-day.today");
 		document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); // an earlier check left a day open
 		const shut = pop.hidden;
 		$("calTitle").click(); // back to today
-		await wait(200);
+		await until(() => cell() && !document.querySelector("#calGrid .sel"));
 		cell().dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
-		await wait(400);
-		const hover = !pop.hidden;
+		const hover = await until(() => !pop.hidden);
 		pop.querySelector(".dp-add").click();
 		pop.querySelector(".dp-title").value = "Quick one";
 		pop.querySelector(".dp-time").value = "09:10";
 		pop.querySelector(".dp-form").requestSubmit();
-		await wait(250);
+		await until(() => pop.querySelector(".dp-list").textContent.includes("Quick one"));
 		const q = Store.list("event").at(-1);
 		const added = q.title === "Quick one" && q.start === "09:10" && pop.querySelector(".dp-list").textContent.includes("Quick one");
 		Store.remove(q.id);
@@ -784,8 +784,7 @@ function i18nParity() {
 		const ev = Store.list("event").at(-1);
 		const made = Store.list("event").length === n + 1 && ev.title === "Dentist" && ev.start === "15:30" && ev.end === "16:00" && ev.desc === "bring the card" && !ev.allDay;
 		document.querySelector(".ev-plus").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
-		await wait(400);
-		const shown = !pop.hidden && pop.textContent.includes("Dentist") && !$("eventDialog").open;
+		const shown = await until(() => !pop.hidden && pop.textContent.includes("Dentist") && !$("eventDialog").open);
 		Store.remove(ev.id);
 		return [shut, hover, added, gone, open, beside, made, shown];
 	});
