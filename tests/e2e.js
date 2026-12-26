@@ -77,6 +77,7 @@ function i18nParity() {
 	}
 	check("setup opens on first run (before the tour)", await page.evaluate(() => !document.getElementById("setup").hidden && document.getElementById("tour").hidden), await page.evaluate(() => ({ setup: document.getElementById("setup").hidden, tour: document.getElementById("tour").hidden, ls: Object.keys(localStorage), wall: localStorage.getItem("hamyar_wall_id") })));
 	await page.click("#setupNext"); // welcome → Google Calendar
+	await page.waitForFunction(() => document.querySelector("#setupBody .gc-google"), null, { timeout: 5000 }).catch(() => {}); // the step is drawn a moment later on a slow machine
 	check("setup offers Google Calendar right after the welcome", await page.evaluate(() => document.getElementById("setupBody").dataset.step === "gcal" && !!document.querySelector("#setupBody .gc-google") && !!document.querySelector("#setupBody .gc-link .gc-url")));
 	await page.click("#setupNext"); // Google Calendar → data
 	await page.click("#setupNext"); // data → you
@@ -741,7 +742,9 @@ function i18nParity() {
 		await wait(400);
 		window.print = print;
 		const printed = document.getElementById("printArea").textContent.includes("Rubi ical test");
-		const onHome = document.getElementById("evBody").textContent.includes("Rubi ical test");
+		document.querySelector(".ev-plus").click();
+		const onHome = document.getElementById("dayPop").textContent.includes("Rubi ical test");
+		document.querySelector(".ev-plus").click();
 		card.querySelector(".gc-off").click();
 		await wait(200);
 		const off = !(await GCal.isOn()) && !card.classList.contains("on");
@@ -780,16 +783,13 @@ function i18nParity() {
 		await wait(200);
 		const ev = Store.list("event").at(-1);
 		const made = Store.list("event").length === n + 1 && ev.title === "Dentist" && ev.start === "15:30" && ev.end === "16:00" && ev.desc === "bring the card" && !ev.allDay;
-		const shown = $("evBody").textContent.includes("Dentist") && !$("eventDialog").open;
-		$("evFold").click();
-		await wait(100);
-		const week = [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length;
-		$("evFold").click();
-		await wait(100);
+		document.querySelector(".ev-plus").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+		await wait(400);
+		const shown = !pop.hidden && pop.textContent.includes("Dentist") && !$("eventDialog").open;
 		Store.remove(ev.id);
-		return [shut, hover, added, gone, open, beside, made, shown, week >= 1 && week <= 7, [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length >= 29];
+		return [shut, hover, added, gone, open, beside, made, shown];
 	});
-	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the month folds to a week and back", quick.every(Boolean), quick);
+	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the + under the month opens the window too", quick.every(Boolean), quick);
 	const tabs = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		H.settingsSection("calendar/google");

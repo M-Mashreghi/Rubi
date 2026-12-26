@@ -1751,7 +1751,6 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .w-calendar .ev-head strong { font-weight: 800; }
 .w-calendar .ev-list { margin: 0; gap: 5px; }
 .w-calendar .ev-list li { padding: 5px 8px; border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
-.w-calendar .ev-empty { margin: -2px 0 0; }
 .w-calendar .ev-head { flex-wrap: nowrap; gap: 8px; font-size: 12px; }
 .w-calendar .ev-head strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .w-calendar .ev-head .link-btn { font-size: 11.5px; white-space: nowrap; flex: none; }
@@ -1774,23 +1773,21 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .rail img, .rail a { -webkit-user-drag: none; user-drag: none; }
 .rail { touch-action: pan-y; }
 
-/* ---------- 5.7: room for the day's events ---------- */
+/* ---------- 5.7: the day row under the month, and the little window of a day ---------- */
 /* The calendar column may use the whole height of the screen; when it is short, the clock card's price list gives way. */
 @media (min-width: 1081px) and (min-height: 561px) {
 	.col-a { height: calc(100vh - 40px); max-height: 860px; }
 	.col-a .clock-card { flex: 0 1 auto; min-height: 184px; display: flex; flex-direction: column; }
 	.col-a .clock-top { flex: none; }
 	.col-a .ticker { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-	.col-a .ticker-list { flex: 0 1 auto; min-height: 0; }
-	.col-a .w-calendar { flex: 1 0 auto; }
+	.col-a .ticker-list { flex: 0 1 auto; min-height: 0; max-height: 190px; }
+	.col-a .w-calendar { flex: none; }
 }
-.w-calendar .cal-events { overflow: visible; min-height: 120px; flex: 1 0 auto; padding-bottom: 0; }
+.w-calendar .cal-events { overflow: visible; min-height: 0; flex: none; padding-bottom: 10px; }
 .w-calendar .ev-head { gap: 8px; font-size: 13px; }
-.ev-fold { flex: none; align-self: center; width: 64px; height: 14px; margin: -4px 0 -4px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
-.ev-fold::before { content: ""; width: 34px; height: 4px; border-radius: 4px; background: var(--border); transition: background 0.15s, width 0.15s; }
-.ev-fold:hover::before, .ev-fold:focus-visible::before { background: var(--accent); width: 44px; }
-.w-calendar .ev-day { max-width: 100%; margin-inline-start: 2px; padding: 2px 6px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.5; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.w-calendar .ev-day:hover, .w-calendar .ev-day:focus-visible { background: var(--surface-2); color: var(--text); }
+.w-calendar .ev-day { min-width: 0; padding-inline-start: 4px; color: var(--muted); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-plus { flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0 0 2px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font: inherit; font-size: 20px; font-weight: 600; line-height: 1; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.ev-plus:hover, .ev-plus:focus-visible { background: var(--accent); color: var(--accent-ink); }
 /* the little window of a day */
 .day-pop { position: fixed; z-index: 40; width: 272px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 16px 44px rgb(0 0 0 / 0.32); animation: dp-in 0.14s ease-out; }
 @keyframes dp-in { from { opacity: 0; transform: translateY(4px); } }
@@ -1812,13 +1809,8 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .dp-line { display: flex; align-items: center; gap: 8px; }
 .dp-line .dp-time { width: 104px; padding: 0 8px; font-size: 13px; }
 .dp-line .link-btn { font-size: 12px; white-space: nowrap; }
-.ev-body { flex: 1 1 0; height: 0; min-height: 66px; overflow: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
-.ev-body > * { flex: none; }
-/* short screens: slightly lower day rows, so a six-week month still leaves room for the prices and the events */
-@media (min-width: 1081px) and (min-height: 561px) and (max-height: 720px) {
-	.w-calendar .cal-day { max-height: 24px; }
-	.ev-body { min-height: 48px; }
-}
+.ev-body { display: flex; flex-direction: column; gap: 6px; }
+.ev-body:empty { display: none; }
 :is(.w-calendar, .day-pop) .ev-list { gap: 0; }
 :is(.w-calendar, .day-pop) .ev-list li { display: block; padding: 0; border-radius: 0; background: none; }
 :is(.w-calendar, .day-pop) .ev-list li + li { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
@@ -1828,8 +1820,6 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .ev-bar.task { background: none; border: 1.5px solid var(--muted); width: 11px; height: 11px; min-height: 0; align-self: center; }
 .ev-name { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .ev-when { flex: none; font-size: 11.5px; color: var(--muted); }
-.w-calendar .ev-empty { margin: 8px 0; text-align: center; font-size: 12.5px; color: var(--muted); }
-.w-calendar.roomy .cal-grid .far { display: none; }
 .cal-foot-btn { white-space: nowrap; min-width: 0; padding-inline: 4px; font-size: 11.5px; flex: 1 1 auto; }
 /* the event editor: opens beside the calendar */
 .event-dlg.dialog.small { width: min(500px, calc(100vw - 32px)); border-radius: 22px; }
@@ -1860,10 +1850,7 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .evd-foot .swatches { margin: 0; gap: 6px; flex-wrap: nowrap; }
 .evd-foot .sw { width: 22px; height: 22px; }
 .evd-del { color: var(--danger); }
-@media (max-width: 1080px), (max-height: 560px) {
-	.w-calendar .cal-events { max-height: none; }
-	.ev-body { flex: none; height: auto; max-height: 260px; }
-}
+.w-calendar .cal-events { max-height: none; }
 
 /* ---------- 5.7: Google Calendar card ---------- */
 .gc-card { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--border); border-radius: 18px; background: linear-gradient(150deg, color-mix(in srgb, #4285f4 13%, var(--surface-2)), var(--surface-2) 55%); }

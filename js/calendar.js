@@ -91,14 +91,8 @@
 				)
 			);
 		}
-		// The day the card talks about: the chosen one, today, or (in another month) that month's first day.
-		const info = selected || today;
-		let at = days.findIndex((d) => key(d) === key(info));
-		if (at < 0) at = 0;
-		const row = Math.floor((lead + at) / 7);
-		cells.slice(7).forEach((c, i) => c.classList.toggle("far", Math.floor(i / 7) !== row));
+		const info = selected || today; // the day the card talks about
 		$("calGrid").replaceChildren(...cells);
-		$("calGrid").closest(".w-calendar").classList.toggle("roomy", roomy);
 
 		const occ = occasions(info);
 		$("calInfo").replaceChildren(
@@ -106,7 +100,7 @@
 			...occ.map((o) => el("span", { class: "occ " + o.kind + (o.off ? " off" : "") }, o.emoji + " " + o.name))
 		);
 
-		// Day agenda: personal events and birthdays, tasks due, and Google Calendar events.
+		// A dot on every day with a personal event, a birthday, a task due or a Google Calendar event.
 		const turn = ++renders;
 		const { map: gByDay, fail: gFail } = window.GCal ? await GCal.byDay(days) : { map: {}, fail: false };
 		if (turn !== renders) return; // a newer draw started while Google was answering
@@ -116,11 +110,9 @@
 			const d = noon(new Date(b.dataset.day + "T12:00"));
 			b.classList.toggle("has-ev", !!gByDay[b.dataset.day] || taskDays.has(b.dataset.day) || Events.forDay(d).length > 0);
 		});
-		const rows = agenda(info);
-		$("evFold").title = t(roomy ? "evShrink" : "evExpand");
-		$("evFold").setAttribute("aria-label", $("evFold").title);
-		$("evFold").setAttribute("aria-pressed", String(roomy));
-		$("evHead").replaceChildren(el("button", { type: "button", class: "ev-day", "data-on": key(info), "aria-haspopup": "dialog", onclick: (e) => DayPop.click(info, e, "head") }, longDay(info)));
+		$("evHead").replaceChildren(
+			el("button", { type: "button", class: "ev-plus", "data-on": key(info), "aria-haspopup": "dialog", "aria-label": t("newEvent"), onclick: (e) => DayPop.click(info, e, "head") }, "+"),
+			el("span", { class: "ev-day" }, longDay(info)));
 		const linked = !window.GCal || (await GCal.isOn()) || ls("rubi_gcal_banner") === "off";
 		$("evBody").replaceChildren(...[
 			linked ? null : el("div", { class: "gc-banner" },
@@ -128,8 +120,7 @@
 					el("img", { src: "icons/brands/calendar-google-com.svg", alt: "", width: "22", height: "22" }),
 					el("span", {}, el("strong", {}, t("gcBanner")), el("small", { class: "muted" }, t("gcBannerSub")))),
 				el("button", { type: "button", class: "gc-banner-x", title: t("close"), "aria-label": t("close"), onclick: (e) => { ls("rubi_gcal_banner", "off"); e.target.closest(".gc-banner").remove(); } }, "✕")),
-			gFail ? el("p", { class: "error small" }, t("gcalFail")) : null,
-			rows.length ? el("ul", { class: "ev-list" }, ...rows) : linked ? el("p", { class: "ev-empty" }, t("noEvents")) : null
+			gFail ? el("p", { class: "error small" }, t("gcalFail")) : null
 		].filter(Boolean));
 		histBlock(info);
 		DayPop.refresh();
@@ -152,7 +143,7 @@
 	const longDay = (d) => new Intl.DateTimeFormat(`${I18n.locale}-u-ca-${mainCal}`, { weekday: "long", day: "numeric", month: "long" }).format(d);
 
 	/* ---------- the little window of a day ----------
-	 * Resting on a day (or on the date under the month) shows its events and a line to add one.
+	 * Resting on a day (or on the + under the month) shows its events and a line to add one.
 	 * A click keeps it open; Escape, a click elsewhere, or simply moving away closes it. */
 	const DayPop = (() => {
 		const box = el("div", { id: "dayPop", class: "day-pop", role: "dialog", hidden: true });
@@ -160,7 +151,7 @@
 		const card = document.querySelector(".w-calendar");
 		const drafts = {}; // text typed but not added yet, by day
 		let day = null, from = "", pinned = false, showT = 0, hideT = 0;
-		const anchor = () => (from === "head" ? document.querySelector("#evHead .ev-day") : document.querySelector(`#calGrid [data-day="${from}"]`));
+		const anchor = () => (from === "head" ? document.querySelector("#evHead .ev-plus") : document.querySelector(`#calGrid [data-day="${from}"]`));
 		const busy = () => box.contains(document.activeElement) && document.activeElement.tagName === "INPUT";
 
 		function place() {
@@ -228,15 +219,16 @@
 			pinned = false;
 			from = "";
 		}
+		const away = () => { if (!pinned && !box.matches(":hover")) close(); };
 		const target = (e) => {
-			const b = e.target.closest && e.target.closest("#calGrid .cal-day, #evHead .ev-day");
+			const b = e.target.closest && e.target.closest("#calGrid .cal-day, #evHead .ev-plus");
 			return b && { at: b.dataset.day || "head", day: noon(new Date((b.dataset.day || b.dataset.on) + "T12:00")) };
 		};
 		card.addEventListener("pointerover", (e) => {
 			if (e.pointerType === "touch" || pinned) return;
 			const on = target(e);
 			clearTimeout(showT);
-			if (!on) return void (hideT = setTimeout(close, 320));
+			if (!on) return void (hideT = setTimeout(away, 320));
 			clearTimeout(hideT); // coming from the window or another day: the next one takes over
 			if (on.at === from) return;
 			showT = setTimeout(() => open(on.day, on.at), box.hidden ? 260 : 180);
@@ -244,7 +236,7 @@
 		const leave = () => {
 			clearTimeout(showT);
 			clearTimeout(hideT);
-			if (!pinned) hideT = setTimeout(close, 320);
+			if (!pinned) hideT = setTimeout(away, 320);
 		};
 		card.addEventListener("pointerleave", leave);
 		box.addEventListener("pointerleave", leave);
@@ -259,7 +251,7 @@
 		});
 		window.addEventListener("resize", close);
 		return {
-			/** A click on a day (or the date) keeps its window open; a second click closes it. */
+			/** A click on a day (or the +) keeps its window open; a second click closes it. */
 			click(d, e, at) {
 				const to = at || key(d);
 				if (pinned && from === to) return close();
@@ -276,21 +268,11 @@
 		};
 	})();
 
-	/* ---------- room for the day's events ----------
-	 * "Roomy" folds the month to the chosen week, so the events get the rest of the card. The choice is remembered. */
 	const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
-	let roomy = ls("rubi_cal_roomy") === "1";
 	let renders = 0;
 	let gMap = {}; // Google events of the month on show, by day
 	const dueTasks = () => Store.list("todo").filter((x) => !x.done && x.due);
 	const digits = (s) => (I18n.lang === "fa" ? s.replace(/\d/g, (c) => String.fromCharCode(0x6f0 + +c)) : s);
-	function setRoomy(on) {
-		roomy = on;
-		ls("rubi_cal_roomy", on ? "1" : "0");
-		render();
-	}
-
-	$("evFold").addEventListener("click", () => setRoomy(!roomy));
 
 	/* "On this day" card under the tasks/notes panel: the history of the day chosen in the calendar, from
 	 * js/history.js (loaded after this file, so looked up lazily). */
