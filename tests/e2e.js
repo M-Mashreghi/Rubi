@@ -751,7 +751,25 @@ function i18nParity() {
 	const quick = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		const $ = (id) => document.getElementById(id), n = Store.list("event").length;
-		document.querySelector(".ev-new").click();
+		// The day's little window: resting on a day shows it, a line in it adds an event, "more details" opens the editor.
+		const pop = $("dayPop"), cell = () => document.querySelector("#calGrid .cal-day.today");
+		document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); // an earlier check left a day open
+		const shut = pop.hidden;
+		$("calTitle").click(); // back to today
+		await wait(200);
+		cell().dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+		await wait(400);
+		const hover = !pop.hidden;
+		pop.querySelector(".dp-add").click();
+		pop.querySelector(".dp-title").value = "Quick one";
+		pop.querySelector(".dp-time").value = "09:10";
+		pop.querySelector(".dp-form").requestSubmit();
+		await wait(250);
+		const q = Store.list("event").at(-1);
+		const added = q.title === "Quick one" && q.start === "09:10" && pop.querySelector(".dp-list").textContent.includes("Quick one");
+		Store.remove(q.id);
+		pop.querySelector(".dp-form .link-btn").click();
+		const gone = pop.hidden;
 		const open = $("eventDialog").open, cal = document.querySelector(".w-calendar").getBoundingClientRect(), dlg = $("eventDialog").getBoundingClientRect();
 		const beside = dlg.right <= cal.left || dlg.left >= cal.right;
 		$("evTitle").value = "Dentist";
@@ -769,9 +787,9 @@ function i18nParity() {
 		$("evFold").click();
 		await wait(100);
 		Store.remove(ev.id);
-		return [open, beside, made, shown, week >= 1 && week <= 7, [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length >= 29];
+		return [shut, hover, added, gone, open, beside, made, shown, week >= 1 && week <= 7, [...document.querySelectorAll("#calGrid .cal-day")].filter((x) => x.offsetParent).length >= 29];
 	});
-	check("the add button under the calendar opens the editor beside the month and saves the event; the month folds to a week and back", quick.every(Boolean), quick);
+	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the month folds to a week and back", quick.every(Boolean), quick);
 	const tabs = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		H.settingsSection("calendar/google");

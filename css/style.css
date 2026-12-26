@@ -1789,9 +1789,29 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .ev-fold { flex: none; align-self: center; width: 64px; height: 14px; margin: -4px 0 -4px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
 .ev-fold::before { content: ""; width: 34px; height: 4px; border-radius: 4px; background: var(--border); transition: background 0.15s, width 0.15s; }
 .ev-fold:hover::before, .ev-fold:focus-visible::before { background: var(--accent); width: 44px; }
-.ev-new { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background 0.15s, color 0.15s; }
-.ev-new b { font-size: 16px; line-height: 1; }
-.ev-new:hover, .ev-new:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.w-calendar .ev-day { max-width: 100%; margin-inline-start: 2px; padding: 2px 6px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.5; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-calendar .ev-day:hover, .w-calendar .ev-day:focus-visible { background: var(--surface-2); color: var(--text); }
+/* the little window of a day */
+.day-pop { position: fixed; z-index: 40; width: 272px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 16px 44px rgb(0 0 0 / 0.32); animation: dp-in 0.14s ease-out; }
+@keyframes dp-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .day-pop { animation: none; } }
+.day-pop::before { content: ""; position: absolute; top: calc(var(--arrow) - 6px); width: 11px; height: 11px; background: inherit; border: 1px solid var(--border); transform: rotate(45deg); display: none; }
+.day-pop.at-right::before { display: block; left: -6.5px; border-top: 0; border-right: 0; }
+.day-pop.at-left::before { display: block; right: -6.5px; border-bottom: 0; border-left: 0; }
+.dp-day { display: block; padding: 0 4px 6px; font-size: 13.5px; }
+.dp-list { max-height: 232px; overflow: auto; scrollbar-width: thin; }
+.dp-occ { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 4px 6px; font-size: 12px; color: var(--muted); }
+.dp-occ .off { color: color-mix(in srgb, var(--danger) 85%, var(--text)); }
+.dp-none { margin: 0; padding: 4px 4px 10px; font-size: 12.5px; color: var(--muted); }
+.dp-add { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dp-add:hover { background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); }
+.dp-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+.dp-form input { height: 36px; padding: 0 11px; border: 1px solid var(--border); border-radius: 10px; outline: 0; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13.5px; }
+.dp-form input:focus { border-color: var(--accent); }
+[dir="rtl"] .dp-title:placeholder-shown { direction: rtl; }
+.dp-line { display: flex; align-items: center; gap: 8px; }
+.dp-line .dp-time { width: 104px; padding: 0 8px; font-size: 13px; }
+.dp-line .link-btn { font-size: 12px; white-space: nowrap; }
 .ev-body { flex: 1 1 0; height: 0; min-height: 66px; overflow: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
 .ev-body > * { flex: none; }
 /* short screens: slightly lower day rows, so a six-week month still leaves room for the prices and the events */
@@ -1799,11 +1819,11 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 	.w-calendar .cal-day { max-height: 24px; }
 	.ev-body { min-height: 48px; }
 }
-.w-calendar .ev-list { gap: 0; }
-.w-calendar .ev-list li { display: block; padding: 0; border-radius: 0; background: none; }
-.w-calendar .ev-list li + li { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
-.w-calendar .ev-row { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 4px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; line-height: 1.5; text-align: start; text-decoration: none; cursor: pointer; }
-.w-calendar .ev-row:hover { background: var(--surface-2); text-decoration: none; }
+:is(.w-calendar, .day-pop) .ev-list { gap: 0; }
+:is(.w-calendar, .day-pop) .ev-list li { display: block; padding: 0; border-radius: 0; background: none; }
+:is(.w-calendar, .day-pop) .ev-list li + li { border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+:is(.w-calendar, .day-pop) .ev-row { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 4px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; line-height: 1.5; text-align: start; text-decoration: none; cursor: pointer; }
+:is(.w-calendar, .day-pop) .ev-row:hover { background: var(--surface-2); text-decoration: none; }
 .ev-bar { flex: none; align-self: stretch; width: 3px; min-height: 18px; border-radius: 3px; }
 .ev-bar.task { background: none; border: 1.5px solid var(--muted); width: 11px; height: 11px; min-height: 0; align-self: center; }
 .ev-name { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }

@@ -59,6 +59,7 @@
 	}
 
 	function openEditor(ev, dateStr, presetKind, preset) {
+		if ($("eventDialog").open) return;
 		editing = ev || null;
 		const v = ev || { ...preset, kind: presetKind || "event", date: dateStr || E.dstr(new Date()), allDay: false, start: "", end: "", repeat: "", cal: defaultCal(), remind: presetKind === "birthday" ? 0 : 15, color: presetKind === "birthday" ? "pink" : "blue", ...(preset || {}) };
 		kind = v.kind || "event";
