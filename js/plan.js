@@ -46,9 +46,7 @@
 	let gcal = {};
 	async function loadGcal(from, to) {
 		gcal = {};
-		if (!window.GCal || !(await GCal.isOn())) return;
-		const list = await GCal.events(from, to).catch(() => []);
-		for (const ev of list) for (const k of ev.days) (gcal[k] ||= []).push(ev);
+		if (window.GCal) gcal = (await GCal.byDay([from, to])).map;
 	}
 
 	async function render() {
@@ -66,7 +64,7 @@
 			return el("div", { class: "wk-day" + (key(d) === today ? " today" : "") + (off ? " off" : ""), title: o.map((x) => x.emoji + " " + x.name).join("\n") || null },
 				el("strong", {}, wd.format(d)), el("small", {}, dm.format(d), o.length ? " " + o.map((x) => x.emoji).join("") : ""));
 		}));
-		await loadGcal(days[0], addDays(days[6], 1));
+		await loadGcal(days[0], days[6]);
 		const tasks = Store.list("todo").filter((x) => x.due && (!x.done || setting("planShowDone", false)));
 		const allRow = [el("span", { class: "wk-gutter small muted" }, t("allDay"))];
 		const cols = [];

@@ -4,7 +4,7 @@
  *  - Google sign-in with its own calendar.readonly scope (needs the OAuth client ID in manifest.json). */
 (function () {
 	"use strict";
-	const { $ } = H;
+	const { $, el } = H;
 	const SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
 	const API = "https://www.googleapis.com/calendar/v3";
 	const KEY = "hamyar_gcal";
@@ -96,40 +96,18 @@
 			cache.set(k, { at: Date.now(), list });
 			return list;
 		},
-		async renderSettings() {
-			const oauthOn = !!(await chrome.storage.local.get(KEY))[KEY];
-			const urls = await icalUrls();
-			const on = oauthOn || urls.length > 0;
-			$("gcalInfo").textContent = t(on ? "gcalOn" : "gcalOff");
-			$("gcalBtn").textContent = oauthOn ? t("disconnect") : t("connectGcal");
-			$("gcalBtnWrap").hidden = !(H.oauthReady && H.oauthReady());
-			$("icalUrl").value = "";
-			$("icalList").replaceChildren(...urls.map((u, i) => {
-				const li = document.createElement("li");
-				const dot = document.createElement("i");
-				dot.className = "ev-c";
-				dot.style.background = ICAL_COLORS[i % ICAL_COLORS.length];
-				const name = document.createElement("span");
-				name.className = "grow";
-				name.textContent = GCal.icalName(u, i);
-				const rm = document.createElement("button");
-				rm.type = "button";
-				rm.className = "link-btn";
-				rm.textContent = t("disconnect");
-				rm.addEventListener("click", async () => {
-					await chrome.storage.local.set({ [ICAL_KEY]: urls.filter((x) => x !== u) });
-					icsCache.delete(u);
-					cache.clear();
-					Cal.render();
-					GCal.renderSettings();
-				});
-				li.append(dot, name, rm);
-				return li;
-			}));
+		/** Events by day ("yyyy-mm-dd") for a list of days, whole days included. fail: Google couldn't be read. */
+		async byDay(days) {
+			const map = {};
+			if (!days.length || !(await GCal.isOn())) return { map, fail: false };
+			const a = days[0], b = days[days.length - 1];
+			const list = await GCal.events(new Date(a.getFullYear(), a.getMonth(), a.getDate()), new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1)).catch(() => null);
+			for (const ev of list || []) for (const k of ev.days) (map[k] ||= []).push(ev);
+			return { map, fail: !list };
 		}
 	};
 
-	/** Adds a calendar from its secret iCal address. Returns the message to show (and ok). Used by Settings and the first-run setup. */
+	/** Adds a calendar from its secret iCal address. Returns the message to show (and ok). */
 	GCal.addIcal = async function (raw) {
 		const url = ICal.normalizeUrl(raw);
 		if (!url) return { ok: false, msg: t("icalBad") };
@@ -141,48 +119,132 @@
 			await icsText(url);
 			const urls = await icalUrls();
 			if (!urls.includes(url)) await chrome.storage.local.set({ [ICAL_KEY]: [...urls, url] });
-			cache.clear();
-			Cal.render();
 			return { ok: true, msg: t("icalOk") };
 		} catch (e) {
 			const m = String((e && e.message) || e);
 			return { ok: false, msg: /iCal (401|403|404)/.test(m) ? t("icalDenied") : t("connectFailed", { msg: m.slice(0, 120) }) };
 		}
 	};
-	GCal.icalUrls = icalUrls;
-	GCal.icalName = (u, i) => (icsCache.get(u) && ICal.name(icsCache.get(u).text)) || t("icalCal", { n: i + 1 });
-
-	$("icalAdd").addEventListener("click", async () => {
-		const btn = $("icalAdd");
-		btn.disabled = true;
-		$("settingsMsg").textContent = (await GCal.addIcal($("icalUrl").value)).msg;
-		btn.disabled = false;
-		GCal.renderSettings();
-	});
-
-	$("gcalBtn").addEventListener("click", async () => {
-		const btn = $("gcalBtn");
-		btn.disabled = true;
+	const icalName = (u, i) => (icsCache.get(u) && ICal.name(icsCache.get(u).text)) || t("icalCal", { n: H.num(i + 1) });
+	const oauthIsOn = async () => !!(await chrome.storage.local.get(KEY))[KEY];
+	async function signIn() {
+		await token(true);
+		await chrome.storage.local.set({ [KEY]: true });
+	}
+	async function signOut() {
 		try {
-			if (await GCal.isOn()) {
+			await Compat.identity.removeCachedAuthToken({ token: await token(false) });
+		} catch {}
+		await chrome.storage.local.set({ [KEY]: false });
+	}
+
+	/* ---------- the connect card (Settings › Calendar & time, and the first-run setup) ---------- */
+	const cards = new Set();
+	// Every open copy of the card and the month calendar follow a change of the connection.
+	function changed() {
+		cache.clear();
+		Cal.render();
+		for (const c of cards) c.isConnected ? c.redraw() : cards.delete(c);
+	}
+	const logo = (src, size) => el("img", { src, alt: "", width: String(size), height: String(size) });
+	GCal.card = function () {
+		const box = el("div", { class: "gc-card" });
+		let note = "", bad = false, linkOpen = null, typed = "";
+		const say = (msg, isBad = false) => {
+			note = msg;
+			bad = isBad;
+			const p = box.querySelector(".gc-msg");
+			if (p) { p.textContent = msg; p.classList.toggle("error", isBad); }
+		};
+		const removeBtn = (run) => el("button", { type: "button", class: "gc-off", onclick: async () => { await run(); say(""); changed(); } }, t("disconnect"));
+		box.redraw = async function () {
+			const [oauthOn, urls] = [await oauthIsOn(), await icalUrls()];
+			const canSignIn = !!(H.oauthReady && H.oauthReady()), on = oauthOn || urls.length > 0;
+			// Names come from the files themselves; read the ones not seen yet, without holding up the card.
+			const unread = urls.filter((u) => !icsCache.has(u));
+			if (unread.length) Promise.allSettled(unread.map(icsText)).then((r) => r.some((x) => x.status === "fulfilled") && box.isConnected && box.redraw());
+			const rows = [];
+			if (oauthOn) rows.push(el("li", {}, el("span", { class: "gc-src" }, logo("icons/brands/google-com.svg", 18)), el("span", { class: "grow" }, el("strong", {}, t("gcByAccount")), el("small", { class: "muted gc-names", dir: "auto" })), removeBtn(signOut)));
+			urls.forEach((u, i) => rows.push(el("li", {}, el("span", { class: "gc-src" }, el("i", { class: "ev-c", style: `background:${ICAL_COLORS[i % ICAL_COLORS.length]}` })),
+				el("span", { class: "grow" }, el("strong", {}, el("bdi", {}, icalName(u, i))), el("small", { class: "muted" }, t("gcByLink"))),
+				removeBtn(async () => { await chrome.storage.local.set({ [ICAL_KEY]: urls.filter((x) => x !== u) }); icsCache.delete(u); }))));
+
+			const go = !oauthOn && canSignIn ? el("button", { type: "button", class: "gc-google", onclick: async () => {
+				go.disabled = true;
+				say(t("gcConnecting"));
 				try {
-					const tok = await token(false);
-					await Compat.identity.removeCachedAuthToken({ token: tok });
-				} catch {}
-				await chrome.storage.local.set({ [KEY]: false });
-			} else {
-				await token(true);
-				await chrome.storage.local.set({ [KEY]: true });
-			}
-			cache.clear();
-			$("settingsMsg").textContent = "";
-			Cal.render();
-		} catch (e) {
-			$("settingsMsg").textContent = H.oauthError(e);
-		} finally {
-			btn.disabled = false;
-			GCal.renderSettings();
-		}
+					await signIn();
+					say(t("icalOk"));
+					changed();
+				} catch (e) {
+					say(H.oauthError(e), true);
+					// Browsers without Google sign-in still have the link; show that way in.
+					linkOpen = true;
+					box.querySelector(".gc-link").open = true;
+				}
+				go.disabled = false;
+			} }, logo("icons/brands/google-com.svg", 20), el("span", {}, t("gcConnect"))) : null;
+
+			const url = el("input", { type: "url", class: "gc-url grow", dir: "ltr", autocomplete: "off", spellcheck: "false", placeholder: "https://calendar.google.com/calendar/ical/…/basic.ics", title: t("icalLabel"), "aria-label": t("icalLabel"), value: typed, oninput: (e) => (typed = e.target.value) });
+			const add = el("button", { type: "button", class: "btn gc-add", onclick: async () => {
+				add.disabled = true;
+				say(t("gcConnecting"));
+				const r = await GCal.addIcal(url.value);
+				say(r.msg, !r.ok);
+				add.disabled = false;
+				if (r.ok) { typed = ""; linkOpen = false; changed(); }
+			} }, t("icalAdd"));
+			url.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add.click(); } });
+			const link = el("details", { class: "gc-link", open: linkOpen ?? (!on && !canSignIn), ontoggle: (e) => (linkOpen = e.target.open) },
+				el("summary", {}, el("span", {}, on ? "＋" : "🔗"), t(on ? "gcAddMore" : "gcLinkT")),
+				on ? go : null,
+				el("ol", { class: "gc-steps" },
+					el("li", {}, t("gcStep1"), " ", el("a", { href: "https://calendar.google.com/calendar/r/settings", target: "_blank", rel: "noopener" }, t("gcOpenSettings") + " ↗")),
+					el("li", {}, t("gcStep2")),
+					el("li", {}, t("gcStep3"))),
+				el("div", { class: "gc-row" }, url, add));
+
+			box.classList.toggle("on", on);
+			box.replaceChildren(...[
+				el("div", { class: "gc-top" }, el("span", { class: "gc-logo" }, logo("icons/brands/calendar-google-com.svg", 34)),
+					el("div", { class: "grow" }, el("strong", { class: "gc-title" }, t("gcal")), el("p", { class: "muted small" }, t("gcIntro"))),
+					el("span", { class: "gc-state" }, t(on ? "gcStateOn" : "gcStateOff"))),
+				rows.length ? el("ul", { class: "gc-list" }, ...rows) : null,
+				on ? null : go,
+				on ? null : el("ul", { class: "gc-facts" }, el("li", {}, "👁 " + t("gcRead")), el("li", {}, "🔒 " + t("gcDirect"))),
+				go && !on ? el("div", { class: "gc-or" }, el("span", {}, t("gcOr"))) : null,
+				link,
+				el("div", { class: "gc-foot" }, el("p", { class: "gc-msg small" + (bad ? " error" : ""), role: "status" }, note),
+					on ? el("button", { type: "button", class: "link-btn gc-refresh", onclick: async (e) => {
+						e.target.disabled = true;
+						icsCache.clear();
+						cache.clear();
+						await Cal.render();
+						const now = new Date(), ok = await GCal.events(new Date(now.getFullYear(), now.getMonth(), now.getDate()), new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)).then(() => true, () => false);
+						say(t(ok ? "gcRefreshed" : "gcalFail"), !ok);
+						e.target.disabled = false;
+					} }, "↻ " + t("gcRefresh")) : null)
+			].filter(Boolean));
+			if (oauthOn) get(`${API}/users/me/calendarList?minAccessRole=reader&fields=items(summary,selected)`).then((r) => {
+				const names = box.querySelector(".gc-names");
+				if (names) names.textContent = (r.items || []).filter((c) => c.selected !== false).slice(0, 15).map((c) => c.summary).join(" · ");
+			}).catch(() => {});
+		};
+		cards.add(box);
+		box.redraw();
+		return box;
+	};
+
+	const home = GCal.card();
+	$("gcalCard").replaceWith(home);
+	home.id = "gcalCard";
+	GCal.renderSettings = home.redraw;
+	$("gcalOpenSet").addEventListener("click", () => H.settingsSection("calendar/google"));
+	let lang = I18n.lang;
+	H.onRefresh(() => {
+		if (I18n.lang === lang) return;
+		lang = I18n.lang;
+		for (const c of cards) if (c.isConnected) c.redraw();
 	});
 
 	window.GCal = GCal;

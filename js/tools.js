@@ -163,6 +163,8 @@
 		);
 	}
 
+	H.clockRunning = () => sw.running || !!tstate.running;
+
 	/* ---------- countdowns ---------- */
 	function daysUntil(d) {
 		return Math.round((noon(d) - noon(new Date())) / DAY);

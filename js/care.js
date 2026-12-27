@@ -149,6 +149,13 @@
 		} else bar.hidden = true;
 		$("updInfo").textContent = u && u.latest ? (u.newer ? t(u.store ? "updReady" : "updAvail", { v: u.latest }) : t("updLatest", { v: VER })) : t(fromStore ? "updAuto" : "updVersion", { v: VER });
 	}
+	// The background asks before it restarts into a new version while you are away: is something half-written here?
+	if (globalThis.chrome?.runtime?.onMessage) chrome.runtime.onMessage.addListener((m, _s, reply) => {
+		if (!m || m.type !== "rubi-busy?") return;
+		const typed = [...document.querySelectorAll("textarea, input:not([type]), input[type=text], input[type=search]")].some((x) => x.value !== x.defaultValue && x.offsetParent);
+		// Only a busy tab answers, so one busy tab is enough.
+		if (typed || document.querySelector("dialog[open]") || !$("setup").hidden || H.clockRunning?.()) reply(true);
+	});
 	H.updateHelp = (u) => {
 		const steps = el("ol", { class: "steps" }, ...["updMove1", "updMove2", "updMove3", "updMove4"].map((k) => el("li", {}, t(k))));
 		const d = el("dialog", { class: "dialog small" }, el("div", { class: "dialog-body" },

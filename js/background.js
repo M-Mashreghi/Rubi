@@ -365,7 +365,8 @@ chrome.notifications.onButtonClicked.addListener(async (nid, btn) => {
 
 // Updates. Copies from the Chrome Web Store update themselves: we ask Chrome to check every few hours and,
 // when a new version is there, restart into it straight away if no Rubi tab is open (otherwise the new-tab
-// page offers "Update now", and it happens by itself once the last Rubi tab closes).
+// page offers "Update now", and it happens by itself once the last Rubi tab closes or while you are away).
+// Firefox checks and downloads by itself and tells us the same way (onUpdateAvailable).
 // Copies installed from the zip can't update themselves, so they look at GitHub and point people to the store.
 const REPO = "M-Mashreghi/Rubi";
 const STORE_URL = "https://chromewebstore.google.com/detail/ohpaebogaegajgcgeemadkdinfohpemp";
@@ -392,6 +393,24 @@ chrome.tabs.onRemoved.addListener(async () => {
 	const u = (await chrome.storage.local.get("kamyar_update")).kamyar_update;
 	if (u && u.ready && !(await rubiTabsOpen())) chrome.runtime.reload();
 });
+// With a Rubi tab always open the update would wait for ever, so it also goes in while nobody is at the computer:
+// idle for 15 minutes or locked, nothing half-written or running in a Rubi tab, and no window whose only tabs are
+// Rubi's (restarting closes those, and the window with them).
+async function applyWhenAway() {
+	const u = (await chrome.storage.local.get("kamyar_update")).kamyar_update;
+	if (!u || !u.ready) return;
+	try {
+		if ((await chrome.idle.queryState(900)) === "active") return;
+		const base = chrome.runtime.getURL(""), other = new Map();
+		for (const tab of await chrome.tabs.query({})) other.set(tab.windowId, other.get(tab.windowId) || !(tab.url || tab.pendingUrl || "").startsWith(base));
+		if ([...other.values()].includes(false)) return;
+		const st = await chrome.storage.local.get(["kamyar_sounds", "kamyar_focus"]);
+		if (st.kamyar_sounds?.playing || st.kamyar_focus?.on) return;
+		if ((await chrome.runtime.sendMessage({ type: "rubi-busy?" }).catch(() => null)) === true) return;
+		await chrome.storage.local.set({ kamyar_reopen: true });
+		chrome.runtime.reload();
+	} catch {}
+}
 async function checkUpdate(force) {
 	if (fromStore()) {
 		try {
@@ -430,7 +449,7 @@ chrome.runtime.onMessage.addListener((m, _s, reply) => {
 	}
 });
 chrome.alarms.onAlarm.addListener((a) => {
-	if (a.name === "kamyar-care") checkCare();
+	if (a.name === "kamyar-care") { checkCare(); applyWhenAway(); }
 	if (a.name === "kamyar-update") checkUpdate();
 });
 const ensureKamyarAlarms = () => {

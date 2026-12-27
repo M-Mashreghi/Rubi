@@ -1,7 +1,8 @@
-/* First-run setup: a few friendly questions before the tour. Language and search engine; bringing data in
+/* First-run setup: a few friendly questions before the tour. Language and search engine; connecting Google
+ * Calendar; bringing data in
  * (Google account / Drive, Dastyar, a backup file); name and birthday; city; look (colour mode, main colour,
  * font, page size); background (ready-made pictures, colours, Bing's picture of the day, your own pictures and
- * a rotating set); calendar (main calendar, week start, occasions, Google Calendar); which boxes, side-bar
+ * a rotating set); calendar (main calendar, week start, occasions); which boxes, side-bar
  * buttons and helpers to show; the site flag.
  * Every answer is saved as soon as it is given (the same settings the Settings window uses), and everything
  * can be changed later in Settings. Shown once (kamyar_setup_done); installs that already finished the tour skip it. */
@@ -10,7 +11,7 @@
 	const { $, el, setting } = H;
 	const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 	const LANGS = [["fa", "فارسی"], ["en", "English"], ["fr", "Français"], ["de", "Deutsch"]];
-	const STEPS = ["welcome", "data", "you", "city", "look", "background", "calendar", "boxes", "flag", "done"];
+	const STEPS = ["welcome", "gcal", "data", "you", "city", "look", "background", "calendar", "boxes", "flag", "done"];
 	// Steps that only show choices (no typing) are drawn again when a setting changes.
 	const LIVE = new Set(["welcome", "look", "background", "calendar"]);
 	let i = 0;
@@ -64,6 +65,9 @@
 				el("h4", {}, t("searchEngine")),
 				chips(Object.entries(H.ENGINES).map(([id, e]) => [id, e[0]]), setting("engine", "google"), (id) => Store.setSetting("engine", id))
 			];
+		},
+		gcal() {
+			return [...head("setupGcT", "setupGcText"), GCal.card()];
 		},
 		data() {
 			const msg = el("p", { class: "setup-msg small", role: "status" });
@@ -204,20 +208,6 @@
 			const main = H.calOrder()[0];
 			const tog = (ic, label, on, change) => el("label", { class: "tog-card" }, el("span", { class: "tc-ic" }, ic), el("span", { class: "grow" }, el("strong", {}, t(label))),
 				el("input", { type: "checkbox", class: "switch", checked: on, onchange: (e) => change(e.target.checked) }));
-			const msg = el("p", { class: "setup-msg small", role: "status" });
-			const cals = el("ul", { class: "ical-list" });
-			const drawCals = () => window.GCal && GCal.icalUrls().then((urls) => cals.replaceChildren(...urls.map((u, n) => el("li", {}, el("span", { class: "grow" }, "📅 " + GCal.icalName(u, n))))));
-			drawCals();
-			const url = el("input", { type: "url", class: "grow", dir: "ltr", autocomplete: "off", spellcheck: "false", placeholder: "https://calendar.google.com/calendar/ical/…/basic.ics", title: t("icalLabel") });
-			const addBtn = el("button", { type: "button", class: "btn", onclick: async () => {
-				addBtn.disabled = true;
-				msg.textContent = t("searching");
-				const r = await GCal.addIcal(url.value);
-				msg.textContent = r.msg;
-				if (r.ok) url.value = "";
-				addBtn.disabled = false;
-				drawCals();
-			} }, t("icalAdd"));
 			return [
 				...head("setupCalT", "setupCalText"),
 				el("h4", {}, t("mainCalendar")),
@@ -226,13 +216,7 @@
 				chips([["", t("wsAuto")], ["6", t("wsSat")], ["0", t("wsSun")], ["1", t("wsMon")]], setting("weekStart", ""), (v) => Store.setSetting("weekStart", v)),
 				tog("🇮🇷", "iranHolidays", setting("iranHolidays", true), (on) => Store.setSetting("iranHolidays", on)),
 				tog("🌍", "worldDaysLabel", setting("worldDays", true), (on) => Store.setSetting("worldDays", on)),
-				tog("🎉", "seasonal", setting("seasonal", true) !== false, (on) => Store.setSetting("seasonal", on)),
-				window.GCal ? el("div", { class: "set-card" },
-					el("strong", {}, "📆 " + t("setupGcalT")),
-					el("p", { class: "muted small" }, t("setupGcalText")),
-					cals,
-					el("div", { class: "row" }, url, addBtn), msg,
-					el("details", { class: "small muted" }, el("summary", {}, t("icalHowTitle")), el("p", {}, t("icalHow")))) : null
+				tog("🎉", "seasonal", setting("seasonal", true) !== false, (on) => Store.setSetting("seasonal", on))
 			];
 		},
 		boxes() {

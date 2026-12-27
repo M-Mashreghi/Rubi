@@ -76,7 +76,10 @@ function i18nParity() {
 		await page.waitForTimeout(250);
 	}
 	check("setup opens on first run (before the tour)", await page.evaluate(() => !document.getElementById("setup").hidden && document.getElementById("tour").hidden), await page.evaluate(() => ({ setup: document.getElementById("setup").hidden, tour: document.getElementById("tour").hidden, ls: Object.keys(localStorage), wall: localStorage.getItem("hamyar_wall_id") })));
-	await page.click("#setupNext"); // welcome → data
+	await page.click("#setupNext"); // welcome → Google Calendar
+	await page.waitForFunction(() => document.querySelector("#setupBody .gc-google"), null, { timeout: 5000 }).catch(() => {}); // the step is drawn a moment later on a slow machine
+	check("setup offers Google Calendar right after the welcome", await page.evaluate(() => document.getElementById("setupBody").dataset.step === "gcal" && !!document.querySelector("#setupBody .gc-google") && !!document.querySelector("#setupBody .gc-link .gc-url")));
+	await page.click("#setupNext"); // Google Calendar → data
 	await page.click("#setupNext"); // data → you
 	await page.click("#setupBody .av-btn >> nth=9");
 	check("an avatar can be picked in setup", (await page.evaluate(() => H.setting("avatar", ""))) === "avatars/man-2.svg");
@@ -94,7 +97,7 @@ function i18nParity() {
 	check("setup background step: ✓ builds a rotating set that turns rotation on and is saved with the synced settings; Bing and own pictures are offered", bgStep.every(Boolean), bgStep);
 	await page.click("#setupNext"); // background → calendar
 	await page.click('#setupBody .setup-langs >> nth=0 >> .setup-chip >> nth=1');
-	check("setup calendar step: main calendar and the Google Calendar link", await page.evaluate(() => H.setting("calendar", "") === "gregory" && !!document.querySelector('#setupBody input[type="url"]')));
+	check("setup calendar step: main calendar", await page.evaluate(() => H.setting("calendar", "") === "gregory"));
 	await page.evaluate(() => Store.setSetting("calendar", undefined)); // back to the language's own calendar
 	await page.click("#setupNext"); // calendar → boxes
 	check("prayer reminder starts off in setup", await page.evaluate(() => [...document.querySelectorAll("#setupBody .manage-item")].some((x) => /prayer|نماز/i.test(x.textContent) && !x.querySelector("input").checked)));
@@ -718,20 +721,124 @@ function i18nParity() {
 	check("Bing picture of the day, a rotating set picked with ✓ (random and in order), Bing in the set, saving an earlier day, and 'No wallpaper'", walls.every(Boolean), walls);
 	const ical = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-		document.getElementById("icalUrl").value = "https://example.com/x.ics";
-		document.getElementById("icalAdd").click();
+		const card = document.getElementById("gcalCard");
+		card.querySelector(".gc-url").value = "https://example.com/x.ics";
+		card.querySelector(".gc-url").dispatchEvent(new Event("input"));
+		card.querySelector(".gc-add").click();
 		await wait(100);
-		const rejected = document.getElementById("settingsMsg").textContent === t("icalBad");
+		const rejected = card.querySelector(".gc-msg").textContent === t("icalBad") && !card.classList.contains("on");
 		await chrome.storage.local.set({ rubi_ical_urls: ["https://calendar.google.com/calendar/ical/test%40gmail.com/private-abc/basic.ics"] });
 		const on = await GCal.isOn();
 		const now = new Date(), from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 		const list = await GCal.events(from, new Date(+from + 7 * 86400000));
 		await GCal.renderSettings();
-		const named = document.getElementById("icalList").textContent.includes("Test cal");
-		await chrome.storage.local.remove("rubi_ical_urls");
-		return [rejected, on, list.length === 3, list[0].title === "Rubi ical test", /calendar\.google\.com\/calendar\/r\/day\//.test(list[0].link), named];
+		const named = card.querySelector(".gc-list").textContent.includes("Test cal") && card.classList.contains("on");
+		// The printed month has the Google events, the first day of the month from midnight on.
+		const print = window.print;
+		window.print = () => {};
+		document.getElementById("calTitle").click();
+		await wait(300);
+		document.getElementById("calPrint").click();
+		await wait(400);
+		window.print = print;
+		const printed = document.getElementById("printArea").textContent.includes("Rubi ical test");
+		document.querySelector(".ev-day").click();
+		const onHome = document.getElementById("dayPop").textContent.includes("Rubi ical test");
+		document.querySelector(".ev-day").click();
+		card.querySelector(".gc-off").click();
+		await wait(200);
+		const off = !(await GCal.isOn()) && !card.classList.contains("on");
+		return [printed, onHome, off, rejected, on, list.length === 3, list[0].title === "Rubi ical test", /calendar\.google\.com\/calendar\/r\/day\//.test(list[0].link), named];
 	});
 	check("Google Calendar's secret iCal address: a wrong link is refused, a daily event shows 3 times with its calendar's name", ical.every(Boolean), ical);
+	const quick = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		const $ = (id) => document.getElementById(id), n = Store.list("event").length;
+		const until = async (f) => { for (let i = 0; i < 50 && !f(); i++) await wait(100); return !!f(); }; // CI machines are slow
+		// The day's little window: resting on a day shows it, a line in it adds an event, "more details" opens the editor.
+		const pop = $("dayPop"), cell = () => document.querySelector("#calGrid .cal-day.today");
+		document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); // an earlier check left a day open
+		const shut = pop.hidden;
+		$("calTitle").click(); // back to today
+		await until(() => cell() && !document.querySelector("#calGrid .sel"));
+		cell().dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+		const hover = await until(() => !pop.hidden);
+		pop.querySelector(".dp-add").click();
+		pop.querySelector(".dp-title").value = "Quick one";
+		pop.querySelector(".dp-time").value = "09:10";
+		pop.querySelector(".dp-form").requestSubmit();
+		await until(() => pop.querySelector(".dp-list").textContent.includes("Quick one"));
+		const q = Store.list("event").at(-1);
+		const added = q.title === "Quick one" && q.start === "09:10" && pop.querySelector(".dp-list").textContent.includes("Quick one");
+		Store.remove(q.id);
+		pop.querySelector(".dp-form .link-btn").click();
+		const gone = pop.hidden;
+		const open = $("eventDialog").open, cal = document.querySelector(".w-calendar").getBoundingClientRect(), dlg = $("eventDialog").getBoundingClientRect();
+		const beside = dlg.right <= cal.left || dlg.left >= cal.right;
+		$("evTitle").value = "Dentist";
+		$("evStart").value = "15:30";
+		$("evEnd").value = "16:00";
+		$("evDesc").value = "bring the card";
+		$("eventForm").querySelector('[value="save"]').click();
+		await wait(200);
+		const ev = Store.list("event").at(-1);
+		const made = Store.list("event").length === n + 1 && ev.title === "Dentist" && ev.start === "15:30" && ev.end === "16:00" && ev.desc === "bring the card" && !ev.allDay;
+		document.querySelector(".ev-day").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+		const shown = await until(() => !pop.hidden && pop.textContent.includes("Dentist") && !$("eventDialog").open);
+		Store.remove(ev.id);
+		return [shut, hover, added, gone, open, beside, made, shown];
+	});
+	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the date under the month's name opens the window too", quick.every(Boolean), quick);
+	// Monitors from old 4:3 ones to 4K, ultrawide and upright: the size picked for each, and nothing sticking out.
+	const scales = await page.evaluate(() => [[1024, 618], [1280, 874], [1366, 618], [1920, 930], [3840, 2010], [3440, 1290], [1080, 1770]].map(([w, h]) => UiScale.autoFor(w, h)));
+	check("the automatic page size fits each monitor", JSON.stringify(scales) === "[0.94,1,1,1.2,2.5,1.65,1.2]", scales);
+	const was = page.viewportSize(), bad = [];
+	for (const [width, height] of [[800, 450], [1089, 657], [1280, 570], [1366, 618], [1600, 775], [2133, 775], [3103, 782], [900, 1475]]) {
+		await page.setViewportSize({ width, height });
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await page.waitForTimeout(150);
+		bad.push(...(await page.evaluate(() => {
+			const out = [], at = innerWidth + "x" + innerHeight + " ", box = (e) => e.getBoundingClientRect();
+			if (document.scrollingElement.scrollWidth > innerWidth + 1) out.push(at + "scrolls sideways");
+			const cards = [...document.querySelectorAll(".view.home .card, .rail")].filter((e) => e.offsetWidth);
+			for (const a of cards) {
+				if (box(a).left < -1 || box(a).right > innerWidth + 1) out.push(at + a.className + " is cut");
+				for (const b of cards) if (a !== b && !a.contains(b) && !b.contains(a) && Math.min(box(a).right, box(b).right) - Math.max(box(a).left, box(b).left) > 2 && Math.min(box(a).bottom, box(b).bottom) - Math.max(box(a).top, box(b).top) > 2) out.push(at + a.className + " covers " + b.className);
+			}
+			Events.openEditor(null);
+			const d = box(document.getElementById("eventDialog")), save = box(document.querySelector('#eventForm [value="save"]'));
+			if (d.left < 0 || d.right > innerWidth || d.top < 0 || d.bottom > innerHeight || save.bottom > innerHeight) out.push(at + "event editor is cut");
+			document.getElementById("eventDialog").close();
+			return out;
+		})));
+	}
+	await page.setViewportSize(was);
+	check("home and the event editor fit on eight screen shapes", bad.length === 0, bad);
+	const tabs = await page.evaluate(async () => {
+		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+		H.settingsSection("calendar/google");
+		await wait(200);
+		const open = !document.getElementById("gcalCard").closest(".set-pane").hidden && document.querySelectorAll('.set-sec[data-sec="calendar"] > .set-pane:not([hidden])').length === 1;
+		// Every tab shows something, and every setting sits in exactly one tab.
+		const empty = [];
+		for (const s of document.querySelectorAll(".set-tab")) {
+			s.click();
+			for (const b of document.querySelectorAll(`.set-sec[data-sec="${s.dataset.sec}"] .set-subtab`)) {
+				b.click();
+				const p = document.querySelector(`.set-sec[data-sec="${s.dataset.sec}"] > .set-pane:not([hidden])`);
+				if (!b.textContent || p.offsetHeight < 30) empty.push(s.dataset.sec + "/" + b.dataset.pane);
+			}
+		}
+		const find = document.getElementById("setSearch");
+		find.value = t("weekStart");
+		find.dispatchEvent(new Event("input"));
+		const hit = document.querySelector("#setFound button");
+		hit.click();
+		const found = document.getElementById("weekStartSelect").offsetParent !== null && document.getElementById("setFound").hidden;
+		document.getElementById("settingsDialog").close();
+		return [open, empty.length === 0 || empty, found];
+	});
+	check("settings: a link opens the right tab, no tab is empty, and search jumps to a setting", tabs.every((x) => x === true), tabs);
 	check("no page errors", errors.length === 0, errors);
 	await ctx.close();
 	console.log(`\n${passed} passed, ${failed} failed`);

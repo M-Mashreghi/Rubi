@@ -59,6 +59,7 @@
 	}
 
 	function openEditor(ev, dateStr, presetKind, preset) {
+		if ($("eventDialog").open) return;
 		editing = ev || null;
 		const v = ev || { ...preset, kind: presetKind || "event", date: dateStr || E.dstr(new Date()), allDay: false, start: "", end: "", repeat: "", cal: defaultCal(), remind: presetKind === "birthday" ? 0 : 15, color: presetKind === "birthday" ? "pink" : "blue", ...(preset || {}) };
 		kind = v.kind || "event";
@@ -79,18 +80,33 @@
 		$("evRemind").value = v.remind == null || v.remind === "" ? "" : String(v.remind);
 		renderColors();
 		$("eventDialog").showModal();
+		place();
 		$("evTitle").focus();
+	}
+	/** On a wide screen the editor opens beside the calendar, so the month stays in view; otherwise in the middle. */
+	function place() {
+		const dlg = $("eventDialog"), cal = document.querySelector(".w-calendar");
+		const c = cal && cal.offsetParent && innerWidth > 1080 && document.querySelectorAll("dialog[open]").length === 1 ? cal.getBoundingClientRect() : null;
+		dlg.classList.toggle("beside", !!c);
+		dlg.style.left = dlg.style.top = "";
+		if (!c) return;
+		const w = dlg.offsetWidth, h = dlg.offsetHeight, gap = 14;
+		const left = c.left > innerWidth / 2 ? c.left - w - gap : c.right + gap;
+		dlg.style.left = Math.max(16, Math.min(left, innerWidth - w - 16)) + "px";
+		dlg.style.top = Math.max(16, Math.min(c.top, innerHeight - h - 16)) + "px";
 	}
 	document.querySelectorAll("#eventDialog .seg-btn").forEach((b) => b.addEventListener("click", () => {
 		kind = b.dataset.kind;
 		if (kind === "birthday" && color === "blue") color = "pink";
 		renderKind();
+		if (!editing) $("evRemind").value = kind === "birthday" ? "0" : "15"; // the usual reminder of each kind
 		renderColors();
+		place();
 	}));
 	["evAllDay", "evRepeat"].forEach((id) => $(id).addEventListener("change", renderKind));
 	$("evDate").addEventListener("input", renderHint);
+	$("evClose").addEventListener("click", () => $("eventDialog").close());
 	$("eventForm").addEventListener("submit", (e) => {
-		if (e.submitter && e.submitter.value !== "save") return;
 		const title = $("evTitle").value.trim();
 		const date = $("evDate").value;
 		if (!title || !date) return e.preventDefault();

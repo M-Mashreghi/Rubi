@@ -11,21 +11,90 @@
 	};
 
 	/* ---------- sections ---------- */
+	// Longer sections are split into panes (.set-pane) with a row of tabs on top, so nothing hides below the fold.
 	let sec = ls("hamyar_set_sec") || "profile";
-	function showSec(s) {
-		if (!document.querySelector(`.set-sec[data-sec="${s}"]`)) s = "profile";
+	const secEl = (s) => document.querySelector(`.set-sec[data-sec="${s}"]`);
+	const lastPane = {}; // the tab each section was left on, while this page is open
+	document.querySelectorAll(".set-sec").forEach((x) => {
+		const panes = [...x.querySelectorAll(":scope > .set-pane")];
+		if (!panes.length) return;
+		x.prepend(el("div", { class: "set-sub", role: "tablist" }, ...panes.map((p) =>
+			el("button", { type: "button", class: "set-subtab", role: "tab", "data-pane": p.dataset.pane, "data-i18n": p.dataset.title, onclick: () => showPane(x.dataset.sec, p.dataset.pane) }, t(p.dataset.title)))));
+	});
+	function showPane(s, pane) {
+		const panes = [...secEl(s).querySelectorAll(":scope > .set-pane")];
+		if (!panes.length) return;
+		if (!panes.some((p) => p.dataset.pane === pane)) pane = panes[0].dataset.pane;
+		lastPane[s] = pane;
+		panes.forEach((p) => (p.hidden = p.dataset.pane !== pane));
+		secEl(s).querySelectorAll(".set-subtab").forEach((b) => {
+			b.classList.toggle("active", b.dataset.pane === pane);
+			b.setAttribute("aria-selected", String(b.dataset.pane === pane));
+		});
+		document.querySelector(".set-body").scrollTop = 0;
+	}
+	/** Opens a section, or one of its tabs: showSec("calendar", "google"). */
+	function showSec(s, pane) {
+		if (!secEl(s)) s = "profile";
 		sec = s;
 		ls("hamyar_set_sec", s);
 		document.querySelectorAll(".set-sec").forEach((x) => (x.hidden = x.dataset.sec !== s));
 		document.querySelectorAll(".set-tab").forEach((x) => x.classList.toggle("active", x.dataset.sec === s));
 		$("setSecTitle").textContent = t("sec_" + s);
+		showPane(s, pane || lastPane[s]);
 		document.querySelector(".set-body").scrollTop = 0;
 	}
 	document.querySelectorAll(".set-tab").forEach((b) => b.addEventListener("click", () => showSec(b.dataset.sec)));
 	H.settingsSection = (s) => {
-		showSec(s);
+		showSec(...s.split("/"));
 		$("settingsBtn").click();
 	};
+
+	/* ---------- search: every heading and label in Settings, in the language on screen ---------- */
+	const norm = (s) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u200c]/g, "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, " ").trim();
+	function findSettings(q) {
+		const out = [], seen = new Set();
+		for (const x of document.querySelectorAll(".set-sec")) {
+			const s = x.dataset.sec;
+			for (const n of x.querySelectorAll("h4, strong, label, button, .fld > span, summary, .set-subtab")) {
+				if (n.closest("[data-needs-oauth][hidden]") || n.closest(".av-pick, .wall-grid, .theme-grid, #fontGrid")) continue;
+				// A label's own words, not those of the select or hint inside it.
+				const src = n.tagName === "LABEL" ? n.querySelector("strong, span[data-i18n], span:not([class])") || n : n;
+				const text = src.textContent.trim();
+				if (!text || text.length > 70 || !norm(text).includes(q)) continue;
+				const pane = n.closest(".set-pane")?.dataset.pane || n.dataset.pane || "";
+				const id = s + pane + text;
+				if (seen.has(id)) continue;
+				seen.add(id);
+				const tab = pane && x.querySelector(`.set-subtab[data-pane="${pane}"]`).textContent;
+				out.push({ s, pane, text, n, where: t("sec_" + s) + (tab && tab !== text ? " › " + tab : "") });
+			}
+		}
+		return out.sort((a, b) => norm(a.text).indexOf(q) - norm(b.text).indexOf(q)).slice(0, 12);
+	}
+	function drawFound() {
+		const q = norm($("setSearch").value), on = !!q;
+		$("setNav").classList.toggle("finding", on);
+		$("setFound").hidden = !on;
+		if (!on) return;
+		const hits = findSettings(q);
+		$("setFound").replaceChildren(...(hits.length ? hits.map((h) => el("li", {}, el("button", { type: "button", onclick: () => {
+			$("setSearch").value = "";
+			drawFound();
+			showSec(h.s, h.pane);
+			const at = h.n.closest(".tog-card, .fld, .set-card, label") || h.n;
+			at.scrollIntoView({ block: "center" });
+			at.classList.remove("set-hit");
+			void at.offsetWidth;
+			at.classList.add("set-hit");
+		} }, el("span", {}, h.text), el("small", { class: "muted" }, h.where)))) : [el("li", { class: "muted small" }, t("setSearchNone"))]));
+	}
+	$("setSearch").addEventListener("input", drawFound);
+	$("setSearch").addEventListener("keydown", (e) => {
+		if (e.key === "Enter") { e.preventDefault(); $("setFound").querySelector("button")?.click(); }
+		// Esc clears the search first; the next Esc closes the window.
+		if (e.key === "Escape" && $("setSearch").value) { e.preventDefault(); e.stopPropagation(); $("setSearch").value = ""; drawFound(); }
+	});
 
 	/* ---------- profile & Google account ---------- */
 	let email = "";
@@ -274,6 +343,8 @@
 		$("aboutVer").textContent = chrome.runtime.getManifest().version;
 	}
 	$("settingsBtn").addEventListener("click", () => {
+		$("setSearch").value = "";
+		drawFound();
 		showSec(sec);
 		loadEmail().then(renderProfile);
 		renderAll();

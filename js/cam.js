@@ -135,7 +135,7 @@
 			};
 		} else {
 			opts.append(el("div", { class: "fun-row" }, el("label", { class: "g-free" }, mirror, " " + t("camMirror"))), el("small", { class: "muted" }, t("camLook")), looks,
-				el("button", { type: "button", class: "link-btn", onclick: () => { H.settingsSection("background"); setTimeout(() => holder.scrollIntoView({ block: "start", behavior: "smooth" }), 350); } }, "⚙️ " + t("camMore")));
+				el("button", { type: "button", class: "link-btn", onclick: () => { H.settingsSection("background/cam"); } }, "⚙️ " + t("camMore")));
 		}
 		box.append(opts);
 		const refresh = () => {
@@ -151,11 +151,10 @@
 	}
 
 	// settings › background: its own card, next to the video background
-	const sec = document.querySelector('.set-sec[data-sec="background"]');
+	const sec = document.querySelector('.set-pane[data-pane="cam"]');
 	const holder = el("div", { class: "cam-set set-card" });
 	if (sec) {
-		const anchor = sec.querySelector('h4[data-i18n="videoBg"]') || $("wallDimRow");
-		anchor.before(el("h4", { "data-i18n": "camTitle" }, t("camTitle")), holder);
+		sec.append(el("h4", { "data-i18n": "camTitle" }, t("camTitle")), holder);
 		holder.append(controls(true));
 	}
 	// fun page card
