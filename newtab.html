@@ -59,16 +59,16 @@
 			<section class="card widget w-calendar" data-widget="calendar">
 				<div class="panel-head">
 					<button id="calPrev" class="icon-btn small cal-nav" type="button" data-i18n-title="prevMonth"><span class="arrow-prev"></span></button>
-					<h2 id="calTitle" class="cal-title" data-i18n-title="backToday"></h2>
+					<div class="cal-mid">
+						<h2 id="calTitle" class="cal-title" data-i18n-title="backToday"></h2>
+						<div id="evHead" class="ev-head"></div>
+					</div>
 					<button id="calNext" class="icon-btn small cal-nav" type="button" data-i18n-title="nextMonth"><span class="arrow-next"></span></button>
 					<button id="calPrint" class="icon-btn small cal-print" type="button" data-i18n-title="printMonth">🖨</button>
 				</div>
 				<div id="calGrid" class="cal-grid" role="grid"></div>
 				<p id="calInfo" class="cal-info muted"></p>
-				<div id="calEvents" class="cal-events">
-					<div id="evHead" class="ev-head"></div>
-					<div id="evBody" class="ev-body"></div>
-				</div>
+				<div id="evBody" class="ev-body"></div>
 				<div id="calFoot" class="cal-foot"></div>
 			</section>
 		</div>

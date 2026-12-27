@@ -111,8 +111,8 @@
 			b.classList.toggle("has-ev", !!gByDay[b.dataset.day] || taskDays.has(b.dataset.day) || Events.forDay(d).length > 0);
 		});
 		$("evHead").replaceChildren(
-			el("button", { type: "button", class: "ev-plus", "data-on": key(info), "aria-haspopup": "dialog", "aria-label": t("newEvent"), onclick: (e) => DayPop.click(info, e, "head") }, "+"),
-			el("span", { class: "ev-day" }, longDay(info)));
+			el("span", { class: "ev-day" }, longDay(info)),
+			el("button", { type: "button", class: "ev-plus", "data-on": key(info), "aria-haspopup": "dialog", "aria-label": t("newEvent"), onclick: (e) => DayPop.click(info, e, "head") }, "+"));
 		const linked = !window.GCal || (await GCal.isOn()) || ls("rubi_gcal_banner") === "off";
 		$("evBody").replaceChildren(...[
 			linked ? null : el("div", { class: "gc-banner" },
@@ -143,7 +143,7 @@
 	const longDay = (d) => new Intl.DateTimeFormat(`${I18n.locale}-u-ca-${mainCal}`, { weekday: "long", day: "numeric", month: "long" }).format(d);
 
 	/* ---------- the little window of a day ----------
-	 * Resting on a day (or on the + under the month) shows its events and a line to add one.
+	 * Resting on a day (or on the + beside the date) shows its events and a line to add one.
 	 * A click keeps it open; Escape, a click elsewhere, or simply moving away closes it. */
 	const DayPop = (() => {
 		const box = el("div", { id: "dayPop", class: "day-pop", role: "dialog", hidden: true });

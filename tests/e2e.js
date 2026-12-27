@@ -788,7 +788,7 @@ function i18nParity() {
 		Store.remove(ev.id);
 		return [shut, hover, added, gone, open, beside, made, shown];
 	});
-	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the + under the month opens the window too", quick.every(Boolean), quick);
+	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the + beside the date opens the window too", quick.every(Boolean), quick);
 	const tabs = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		H.settingsSection("calendar/google");
