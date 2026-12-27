@@ -110,9 +110,7 @@
 			const d = noon(new Date(b.dataset.day + "T12:00"));
 			b.classList.toggle("has-ev", !!gByDay[b.dataset.day] || taskDays.has(b.dataset.day) || Events.forDay(d).length > 0);
 		});
-		$("evHead").replaceChildren(
-			el("span", { class: "ev-day" }, longDay(info)),
-			el("button", { type: "button", class: "ev-plus", "data-on": key(info), "aria-haspopup": "dialog", "aria-label": t("newEvent"), onclick: (e) => DayPop.click(info, e, "head") }, "+"));
+		$("evHead").replaceChildren(el("button", { type: "button", class: "ev-day", "data-on": key(info), "aria-haspopup": "dialog", "aria-label": `${longDay(info)}, ${t("newEvent")}`, onclick: (e) => DayPop.click(info, e, "head") }, longDay(info)));
 		const linked = !window.GCal || (await GCal.isOn()) || ls("rubi_gcal_banner") === "off";
 		$("evBody").replaceChildren(...[
 			linked ? null : el("div", { class: "gc-banner" },
@@ -143,7 +141,7 @@
 	const longDay = (d) => new Intl.DateTimeFormat(`${I18n.locale}-u-ca-${mainCal}`, { weekday: "long", day: "numeric", month: "long" }).format(d);
 
 	/* ---------- the little window of a day ----------
-	 * Resting on a day (or on the + beside the date) shows its events and a line to add one.
+	 * Resting on a day (or on the date under the month's name) shows its events and a line to add one.
 	 * A click keeps it open; Escape, a click elsewhere, or simply moving away closes it. */
 	const DayPop = (() => {
 		const box = el("div", { id: "dayPop", class: "day-pop", role: "dialog", hidden: true });
@@ -151,7 +149,7 @@
 		const card = document.querySelector(".w-calendar");
 		const drafts = {}; // text typed but not added yet, by day
 		let day = null, from = "", pinned = false, showT = 0, hideT = 0;
-		const anchor = () => (from === "head" ? document.querySelector("#evHead .ev-plus") : document.querySelector(`#calGrid [data-day="${from}"]`));
+		const anchor = () => (from === "head" ? document.querySelector("#evHead .ev-day") : document.querySelector(`#calGrid [data-day="${from}"]`));
 		const busy = () => box.contains(document.activeElement) && document.activeElement.tagName === "INPUT";
 
 		function place() {
@@ -221,7 +219,7 @@
 		}
 		const away = () => { if (!pinned && !box.matches(":hover")) close(); };
 		const target = (e) => {
-			const b = e.target.closest && e.target.closest("#calGrid .cal-day, #evHead .ev-plus");
+			const b = e.target.closest && e.target.closest("#calGrid .cal-day, #evHead .ev-day");
 			return b && { at: b.dataset.day || "head", day: noon(new Date((b.dataset.day || b.dataset.on) + "T12:00")) };
 		};
 		card.addEventListener("pointerover", (e) => {
@@ -251,12 +249,13 @@
 		});
 		window.addEventListener("resize", close);
 		return {
-			/** A click on a day (or the +) keeps its window open; a second click closes it. */
+			/** A click on a day keeps its window open, a click on the date also starts a new event; a second click closes it. */
 			click(d, e, at) {
 				const to = at || key(d);
 				if (pinned && from === to) return close();
 				open(d, to, true);
-				if (e && e.detail === 0) box.querySelector(".dp-add, .dp-title").focus(); // opened from the keyboard
+				if (at === "head") { const b = box.querySelector(".dp-add"); if (b) b.click(); else box.querySelector(".dp-title").focus(); }
+				else if (e && e.detail === 0) box.querySelector(".dp-add, .dp-title").focus(); // opened from the keyboard
 			},
 			refresh() {
 				if (box.hidden) return;

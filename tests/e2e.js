@@ -742,9 +742,9 @@ function i18nParity() {
 		await wait(400);
 		window.print = print;
 		const printed = document.getElementById("printArea").textContent.includes("Rubi ical test");
-		document.querySelector(".ev-plus").click();
+		document.querySelector(".ev-day").click();
 		const onHome = document.getElementById("dayPop").textContent.includes("Rubi ical test");
-		document.querySelector(".ev-plus").click();
+		document.querySelector(".ev-day").click();
 		card.querySelector(".gc-off").click();
 		await wait(200);
 		const off = !(await GCal.isOn()) && !card.classList.contains("on");
@@ -783,12 +783,12 @@ function i18nParity() {
 		await wait(200);
 		const ev = Store.list("event").at(-1);
 		const made = Store.list("event").length === n + 1 && ev.title === "Dentist" && ev.start === "15:30" && ev.end === "16:00" && ev.desc === "bring the card" && !ev.allDay;
-		document.querySelector(".ev-plus").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+		document.querySelector(".ev-day").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
 		const shown = await until(() => !pop.hidden && pop.textContent.includes("Dentist") && !$("eventDialog").open);
 		Store.remove(ev.id);
 		return [shut, hover, added, gone, open, beside, made, shown];
 	});
-	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the + beside the date opens the window too", quick.every(Boolean), quick);
+	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the date under the month's name opens the window too", quick.every(Boolean), quick);
 	const tabs = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		H.settingsSection("calendar/google");
