@@ -7,10 +7,13 @@
 	var KEY = "rubi_scale", SET = "rubi_scale_set";
 	var tabs = globalThis.chrome && chrome.tabs && chrome.tabs.setZoom ? chrome.tabs : null;
 	var tabId = null, zoom = 1;
-	// The layout is drawn for about 1440×860 CSS pixels; above that it grows, up to twice as big.
+	/* The three columns need about 1340×760 CSS pixels; a bigger window makes them grow, up to 2.5 times (a 4K screen).
+	 * An upright screen shows the stacked layout, which is drawn for a width of about 900.
+	 * An old 1024-pixel screen is made a touch smaller, so it gets the three columns too. */
 	function autoFor(w, h) {
-		var s = Math.min(w / 1440, h / 860);
-		return s > 1.12 ? Math.min(2, Math.round(s * 20) / 20) : 1;
+		if (w >= 1000 && w <= 1080 && h < w) return Math.floor(w / 10.85) / 100;
+		var s = h > w * 1.2 ? w / 900 : Math.min(w / 1340, h / 760);
+		return s >= 1.08 ? Math.min(2.5, Math.floor(s * 20 + 0.001) / 20) : 1;
 	}
 	function pref() { try { return localStorage.getItem(KEY) || "auto"; } catch (e) { return "auto"; } }
 	function lastSet() { try { return parseFloat(localStorage.getItem(SET)) || 1; } catch (e) { return 1; } }

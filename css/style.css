@@ -644,8 +644,9 @@ html.has-wall .search-card .search { background: var(--surface-2); }
 /* =====================================================================
  * 2.4: closer to the original's proportions — narrow side columns, floating rail.
  * ===================================================================== */
-:root { --rail: 84px; --gap: 12px; --card-r: 16px; }
-.rail { inset-block: auto; top: 50%; transform: translateY(-50%); inset-inline-start: 14px; width: 54px; border: 1px solid var(--border); border-radius: 20px; padding: 10px 0; gap: 4px; background: var(--surface); box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); }
+/* --edge: on very wide screens the side bars stay near the content instead of at the far ends */
+:root { --edge: max(0px, (100vw - 1800px) / 2); --rail: calc(84px + var(--edge)); --gap: 12px; --card-r: 16px; }
+.rail { inset-block: auto; top: 50%; transform: translateY(-50%); inset-inline-start: calc(14px + var(--edge)); width: 54px; border: 1px solid var(--border); border-radius: 20px; padding: 10px 0; gap: 4px; background: var(--surface); box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); }
 .rail .grow { flex: 0 0 18px; }
 .rail-btn { width: 40px; height: 40px; border-radius: 12px; flex: none; }
 .rail-btn svg { width: 20px; height: 20px; }
@@ -1133,7 +1134,7 @@ html.has-video body { background: transparent !important; }
 }
 
 /* Second, shorter rail on the other side: daily tools and AI shortcuts. */
-.rail.rail-2 { inset-inline-start: auto; inset-inline-end: 14px; }
+.rail.rail-2 { inset-inline-start: auto; inset-inline-end: calc(14px + var(--edge)); }
 .rail-2 .rail-btn::after { inset-inline-start: auto; inset-inline-end: calc(100% + 14px); }
 .rail-2 .rail-sep { display: block; }
 .view { inset-inline-end: var(--rail); }
@@ -1705,8 +1706,8 @@ html.has-wall :is(.card, .panel, .widget, .rail, .search-card, .side-panel, .app
 .rail.folded .rail-keep { animation: rail-pop 0.25s ease-out; }
 .rail.folded .rail-keep:hover { transform: scale(1.06); }
 @keyframes rail-pop { from { transform: scale(0.7); opacity: 0; } }
-html.fold-main .view { inset-inline-start: 72px; }
-html.fold-side .view { inset-inline-end: 72px; }
+html.fold-main .view { inset-inline-start: calc(72px + var(--edge)); }
+html.fold-side .view { inset-inline-end: calc(72px + var(--edge)); }
 @media (max-width: 1080px), (max-height: 560px) {
 	html.fold-main main.view { margin-inline-start: 72px; }
 	html.fold-side main.view { margin-inline-end: 72px; }
@@ -1774,9 +1775,11 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .ev-head { max-width: 100%; min-height: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; }
 /* a faint frame: there for whoever looks, quiet otherwise */
 .ev-day { min-width: 0; max-width: 100%; margin-top: 2px; padding: 1px 10px; border: 1px solid color-mix(in srgb, var(--text) 11%, transparent); border-radius: 99px; background: none; color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1.6; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: border-color 0.15s, color 0.15s, background 0.15s; }
-.ev-day:hover, .ev-day:focus-visible { border-color: color-mix(in srgb, var(--accent) 65%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); }
+.ev-day:hover, .ev-day:focus-visible { border-color: color-mix(in srgb, var(--accent) 30%, transparent); background: color-mix(in srgb, var(--accent) 5%, transparent); color: var(--text); }
+/* narrow three-column screens (old 1024 and 1152 pixel monitors): the five shortcuts stay on one line */
+@media (min-width: 1081px) and (max-width: 1160px) { .view.home .tiles { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; } }
 /* the little window of a day */
-.day-pop { position: fixed; z-index: 40; width: 272px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 16px 44px rgb(0 0 0 / 0.32); animation: dp-in 0.14s ease-out; }
+.day-pop { position: fixed; z-index: 40; width: 288px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 16px 44px rgb(0 0 0 / 0.32); animation: dp-in 0.14s ease-out; }
 @keyframes dp-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .day-pop { animation: none; } }
 .day-pop::before { content: ""; position: absolute; top: calc(var(--arrow) - 6px); width: 11px; height: 11px; background: inherit; border: 1px solid var(--border); transform: rotate(45deg); display: none; }
@@ -1793,8 +1796,9 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .dp-form input { height: 36px; padding: 0 11px; border: 1px solid var(--border); border-radius: 10px; outline: 0; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13.5px; }
 .dp-form input:focus { border-color: var(--accent); }
 [dir="rtl"] .dp-title:placeholder-shown { direction: rtl; }
-.dp-line { display: flex; align-items: center; gap: 8px; }
-.dp-line .dp-time { width: 104px; padding: 0 8px; font-size: 13px; }
+.dp-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dp-line .btn { padding-inline: 12px; }
+.dp-line .dp-time { width: 100px; padding: 0 6px; font-size: 12.5px; }
 .dp-line .link-btn { font-size: 12px; white-space: nowrap; }
 .ev-body { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 2px; }
 .ev-body:empty { display: none; }
@@ -1833,7 +1837,8 @@ html.mask-todo #planSide { filter: blur(9px); pointer-events: none; user-select:
 .dialog .evd-desc textarea { flex: 1; min-width: 0; min-height: 128px; padding: 11px 13px; border: 0; border-radius: 13px; background: var(--surface-2); font-size: 14px; }
 .dialog .evd-opts label { flex: 1 1 130px; gap: 3px; font-size: 12px; color: var(--muted); }
 .dialog .evd .evd-opts select { width: 100%; color: var(--text); }
-.evd-foot { margin-top: 10px; }
+.evd-foot { position: sticky; bottom: 0; margin: 6px -20px -18px; padding: 10px 20px 14px; background: var(--surface); }
+@media (max-height: 640px) { .dialog .evd-desc textarea { min-height: 76px; height: 76px; } .evd-row { padding: 4px 0; } .dialog .evd-title { margin: 2px 0 4px; } }
 .evd-foot .swatches { margin: 0; gap: 6px; flex-wrap: nowrap; }
 .evd-foot .sw { width: 22px; height: 22px; }
 .evd-del { color: var(--danger); }

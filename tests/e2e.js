@@ -789,6 +789,31 @@ function i18nParity() {
 		return [shut, hover, added, gone, open, beside, made, shown];
 	});
 	check("a day's little window opens on hover and adds an event; its editor opens beside the month and saves; the date under the month's name opens the window too", quick.every(Boolean), quick);
+	// Monitors from old 4:3 ones to 4K, ultrawide and upright: the size picked for each, and nothing sticking out.
+	const scales = await page.evaluate(() => [[1024, 618], [1280, 874], [1366, 618], [1920, 930], [3840, 2010], [3440, 1290], [1080, 1770]].map(([w, h]) => UiScale.autoFor(w, h)));
+	check("the automatic page size fits each monitor", JSON.stringify(scales) === "[0.94,1,1,1.2,2.5,1.65,1.2]", scales);
+	const was = page.viewportSize(), bad = [];
+	for (const [width, height] of [[800, 450], [1089, 657], [1280, 570], [1366, 618], [1600, 775], [2133, 775], [3103, 782], [900, 1475]]) {
+		await page.setViewportSize({ width, height });
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await page.waitForTimeout(150);
+		bad.push(...(await page.evaluate(() => {
+			const out = [], at = innerWidth + "x" + innerHeight + " ", box = (e) => e.getBoundingClientRect();
+			if (document.scrollingElement.scrollWidth > innerWidth + 1) out.push(at + "scrolls sideways");
+			const cards = [...document.querySelectorAll(".view.home .card, .rail")].filter((e) => e.offsetWidth);
+			for (const a of cards) {
+				if (box(a).left < -1 || box(a).right > innerWidth + 1) out.push(at + a.className + " is cut");
+				for (const b of cards) if (a !== b && !a.contains(b) && !b.contains(a) && Math.min(box(a).right, box(b).right) - Math.max(box(a).left, box(b).left) > 2 && Math.min(box(a).bottom, box(b).bottom) - Math.max(box(a).top, box(b).top) > 2) out.push(at + a.className + " covers " + b.className);
+			}
+			Events.openEditor(null);
+			const d = box(document.getElementById("eventDialog")), save = box(document.querySelector('#eventForm [value="save"]'));
+			if (d.left < 0 || d.right > innerWidth || d.top < 0 || d.bottom > innerHeight || save.bottom > innerHeight) out.push(at + "event editor is cut");
+			document.getElementById("eventDialog").close();
+			return out;
+		})));
+	}
+	await page.setViewportSize(was);
+	check("home and the event editor fit on eight screen shapes", bad.length === 0, bad);
 	const tabs = await page.evaluate(async () => {
 		const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 		H.settingsSection("calendar/google");
