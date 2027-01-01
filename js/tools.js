@@ -22,7 +22,8 @@
 		y = Number(y); m = Number(m); d = Number(d);
 		if (!y || !m || !d || m > 12 || d > 31) return null;
 		if (cal === "gregory") {
-			const g = new Date(y, m - 1, d, 12);
+			const g = new Date(2000, m - 1, 1, 12);
+			g.setFullYear(y, m - 1, d); // "new Date(50, …)" would mean 1950
 			return g.getMonth() === m - 1 ? g : null;
 		}
 		const est = cal === "persian" ? new Date(y + 621, 2, 21, 12) : new Date(Math.round(y * 0.970229 + 621.5643), 0, 1, 12);

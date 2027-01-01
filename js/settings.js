@@ -188,8 +188,10 @@
 			const save = () => {
 				const y = Number(year.value), m = Number(month.value), d = Number(day.value);
 				if (!y || !m || !d) return;
-				const iso = cal === "persian" ? DastyarImport.j2g(y, m, d) : `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-				Store.setSetting("birthday", { date: iso, cal });
+				// Only a day that exists (no 31 February, no year 70) and has already been.
+				const at = y >= Number(year.min) ? Tools.toDate(cal, y, m, d) : null;
+				if (!at || at > new Date()) return H.toast(t("badDate"));
+				Store.setSetting("birthday", { date: EvCore.dstr(at), cal });
 			};
 			[day, month, year].forEach((x) => x.addEventListener("change", save));
 			box.replaceChildren(...[

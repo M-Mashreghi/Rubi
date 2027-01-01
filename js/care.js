@@ -201,7 +201,10 @@
 				chrome.storage.local.remove("kamyar_whatsnew");
 				const w = typeof s.kamyar_whatsnew === "string" ? { v: s.kamyar_whatsnew, from: "" } : s.kamyar_whatsnew;
 				// a moment after the page settles, so it doesn't fight the morning brief
-				setTimeout(() => { if (!(window.WhatsNew && WhatsNew.show(w.from, w.v))) toast(t("updDone", { v: w.v })); }, 1200);
+				setTimeout(function tell() {
+					if (!H.mayInterrupt()) return void setTimeout(tell, 2000);
+					if (!(window.WhatsNew && WhatsNew.show(w.from, w.v))) toast(t("updDone", { v: w.v }));
+				}, 1200);
 			}
 		} else drawUpdate(null);
 		draw();

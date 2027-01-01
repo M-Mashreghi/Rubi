@@ -34,7 +34,8 @@
 		const now = Date.now();
 		for (const id of ids) {
 			const x = a.items[id], y = b.items[id];
-			const win = !x ? y : !y ? x : y.updatedAt > x.updatedAt ? y : x;
+			// On a tie a deletion wins, so that every copy ends up the same.
+			const win = !x ? y : !y ? x : y.updatedAt > x.updatedAt || (y.updatedAt === x.updatedAt && y.deleted) ? y : x;
 			if (win.deleted && now - win.updatedAt > TOMBSTONE_TTL) continue;
 			out.items[id] = win;
 		}
@@ -102,15 +103,52 @@
 		return data;
 	}
 
+	/* Saving: a change is written shortly after it is made, and only when there is a change to write. When the
+	 * browser refuses (storage or disk full), the change stays marked as unsaved, the page is told through
+	 * onSaveError, and the next change or flush tries again. */
 	let saveTimer = null;
-	function persist() {
+	let dirty = false;
+	const errorListeners = new Set();
+	async function write() {
 		clearTimeout(saveTimer);
-		saveTimer = setTimeout(() => chrome.storage.local.set({ [KEY]: data }), 150);
+		saveTimer = null;
+		if (!dirty) return true;
+		dirty = false;
+		try {
+			await chrome.storage.local.set({ [KEY]: data });
+			return true;
+		} catch (e) {
+			dirty = true;
+			console.error("[Rubi] saving failed", e);
+			for (const fn of errorListeners) fn(e);
+			return false;
+		}
 	}
-
+	function persist() {
+		dirty = true;
+		clearTimeout(saveTimer);
+		saveTimer = setTimeout(write, 150);
+	}
+	function notify(source) {
+		// One broken part of the page must not keep the others from seeing the change.
+		for (const fn of listeners) {
+			try {
+				fn(data, source);
+			} catch (e) {
+				console.error(e);
+			}
+		}
+	}
+	let batching = 0, batched = null;
 	function emit(source) {
+		if (batching) return void (batched = source);
 		persist();
-		for (const fn of listeners) fn(data, source);
+		notify(source);
+	}
+	/** Does copy a hold anything newer than copy b? */
+	function hasNewer(a, b) {
+		for (const [id, it] of Object.entries(a.items)) if (!b.items[id] || b.items[id].updatedAt < it.updatedAt) return true;
+		return Object.keys(a.settings).some((k) => k !== "_t" && k !== "updatedAt" && keyTime(a.settings, k) > keyTime(b.settings, k));
 	}
 
 	const Store = {
@@ -137,15 +175,20 @@
 			emit("local");
 			return data.items[id];
 		},
+		/** Change a record. Returns it, or null when it is gone (for example deleted in another tab meanwhile). */
 		update(id, fields) {
 			const it = data.items[id];
-			if (!it) return;
-			data.items[id] = { ...it, ...fields, updatedAt: Date.now() };
+			if (!it || it.deleted) return null;
+			const next = { ...it, ...fields, updatedAt: Date.now() };
+			// A starter shortcut that was edited is the person's own now, so merging never drops it as a copy.
+			if (next.seed && ["title", "url", "emoji", "folder"].some((k) => k in fields && fields[k] !== it[k])) delete next.seed;
+			data.items[id] = next;
 			emit("local");
+			return next;
 		},
 		remove(id) {
 			const it = data.items[id];
-			if (!it) return;
+			if (!it || it.deleted) return;
 			data.items[id] = { id, type: it.type, deleted: true, updatedAt: Date.now() };
 			emit("local");
 		},
@@ -157,17 +200,29 @@
 			data.settings = { ...st, [k]: v, _t: { ...times, [k]: now }, updatedAt: now };
 			emit("local");
 		},
+		/** Make many changes as one: the page is drawn and the data saved once, after fn has run. */
+		batch(fn) {
+			batching++;
+			try {
+				return fn();
+			} finally {
+				if (!--batching && batched) {
+					const source = batched;
+					batched = null;
+					emit(source);
+				}
+			}
+		},
 		/** When a setting was last changed (0 if never). */
 		settingTime: (k) => Math.max(0, keyTime(data.settings, k)),
 		subscribe(fn) {
 			listeners.add(fn);
 			return () => listeners.delete(fn);
 		},
-		/** Flush any pending write (used before the page closes). */
-		flush() {
-			clearTimeout(saveTimer);
-			return chrome.storage.local.set({ [KEY]: data });
-		}
+		/** Called with the error when the browser could not save. */
+		onSaveError: (fn) => errorListeners.add(fn),
+		/** Write a pending change now (used before the page closes). */
+		flush: write
 	};
 
 	// Another open new-tab page changed the data: pick it up.
@@ -176,7 +231,9 @@
 		const incoming = normalize(changes[KEY].newValue);
 		if (JSON.stringify(incoming) === JSON.stringify(data)) return;
 		data = merge(data, incoming);
-		for (const fn of listeners) fn(data, "other-tab");
+		// Both tabs changed something at the same moment: write the copy that has both.
+		if (hasNewer(data, incoming)) persist();
+		notify("other-tab");
 	});
 
 	window.Store = Store;

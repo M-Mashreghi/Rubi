@@ -44,8 +44,8 @@
 	});
 
 	/* ---------- daily card ---------- */
-	let hafez = null;
-	const loadHafez = () => hafez || (hafez = fetch("/data/hafez.json").then((r) => r.json()));
+	let hafez = null, hafezHere = null;
+	const loadHafez = () => hafez || (hafez = fetch("/data/hafez.json").then((r) => r.json()).then((l) => (hafezHere = l), (e) => { hafez = null; throw e; }));
 	let tab = localStorage.getItem("kamyar_daily") || "quote";
 	let shift = 0;
 	function quoteList() {
@@ -60,9 +60,10 @@
 			const [text, by] = list[(((dayNo() + shift) % list.length) + list.length) % list.length];
 			body.replaceChildren(el("blockquote", { class: "daily-quote", dir: "auto" }, text), by ? el("p", { class: "daily-by", dir: "auto" }, "— " + by) : "");
 		} else if (tab === "poem") {
-			body.replaceChildren(el("p", { class: "muted small" }, t("loading")));
+			if (!hafezHere) body.replaceChildren(el("p", { class: "muted small" }, t("loading")));
 			try {
-				const all = await loadHafez();
+				const all = hafezHere || (await loadHafez());
+				if (tab !== "poem") return; // another tab was chosen while the poems were loading
 				const n = (((dayNo() * 7 + shift) % all.length) + all.length) % all.length;
 				const lines = all[n][0];
 				const pairs = Math.floor(lines.length / 2);
@@ -72,7 +73,7 @@
 					el("p", { class: "daily-by", dir: "rtl", lang: "fa" }, "— " + t("hafezGhazal", { n: num(n + 1) }))
 				);
 			} catch {
-				body.replaceChildren(el("p", { class: "error small" }, t("loadFail")));
+				if (tab === "poem") body.replaceChildren(el("p", { class: "error small" }, t("loadFail")));
 			}
 		} else if (tab === "hist") {
 			body.replaceChildren(H.historyPreview ? H.historyPreview(3) : "", el("button", { type: "button", class: "link-btn", onclick: () => H.openHistory?.() }, "📅 " + t("histOpen") + (I18n.rtl ? " ←" : " →")));
@@ -162,11 +163,18 @@
 	// Links saved from the right-click menu wait in local storage until a Rubi tab picks them up.
 	async function drainInbox() {
 		if (!globalThis.chrome?.storage?.local) return;
-		const { kamyar_inbox: box } = await chrome.storage.local.get("kamyar_inbox");
-		if (!box || !box.length) return;
-		await chrome.storage.local.remove("kamyar_inbox");
-		for (const x of box) addLater(x.url, x.title);
-		toast(t("laterAdded", { n: num(box.length) }));
+		// Of several open Rubi tabs only one takes them, so nothing is added twice.
+		const take = async () => {
+			const { kamyar_inbox: box } = await chrome.storage.local.get("kamyar_inbox");
+			if (!box || !box.length) return;
+			Store.batch(() => box.forEach((x) => addLater(x.url, x.title)));
+			if (!(await Store.flush())) return; // not saved: the links stay in the inbox for the next time
+			const { kamyar_inbox: now = [] } = await chrome.storage.local.get("kamyar_inbox");
+			const rest = now.slice(box.length);
+			await (rest.length ? chrome.storage.local.set({ kamyar_inbox: rest }) : chrome.storage.local.remove("kamyar_inbox"));
+			toast(t("laterAdded", { n: num(box.length) }));
+		};
+		await (navigator.locks ? navigator.locks.request("rubi-inbox", take) : take());
 	}
 	if (globalThis.chrome?.storage?.onChanged) chrome.storage.onChanged.addListener((c, area) => area === "local" && c.kamyar_inbox && c.kamyar_inbox.newValue && drainInbox());
 

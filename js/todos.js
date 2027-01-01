@@ -54,15 +54,22 @@
 		return s;
 	}
 
-	function nextDue(due, repeat) {
-		const d = parse(due || todayStr());
+	// The next date of a repeating task, never in the past. A monthly task remembers its own day (repeatDay), so one
+	// for the 31st does not slide to the 28th for good after February.
+	function nextDue(due, repeat, repeatDay) {
+		let next = stepDue(due || todayStr(), repeat, repeatDay);
+		for (let n = 0; next < todayStr() && n < 4000; n++) next = stepDue(next, repeat, repeatDay);
+		return next;
+	}
+	function stepDue(due, repeat, repeatDay) {
+		const d = parse(due);
 		if (repeat === "daily") d.setDate(d.getDate() + 1);
 		else if (repeat === "weekdays") {
 			do d.setDate(d.getDate() + 1);
 			while (H.setting("iranHolidays", true) ? d.getDay() === 5 : d.getDay() === 0 || d.getDay() === 6);
 		} else if (repeat === "weekly") d.setDate(d.getDate() + 7);
 		else if (repeat === "monthly") {
-			const day = d.getDate();
+			const day = repeatDay || d.getDate();
 			d.setDate(1);
 			d.setMonth(d.getMonth() + 1);
 			d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
@@ -75,9 +82,13 @@
 			// Repeating task: keep a completed copy and move this one to the next date.
 			const copy = { ...x };
 			delete copy.id;
-			Store.add("todo", { ...copy, done: true, repeat: "", remind: false, doneAt: Date.now() });
-			Store.update(x.id, { due: nextDue(x.due, x.repeat) });
-			H.toast(t("nextRepeat", { date: dueText({ due: nextDue(x.due, x.repeat) }) }));
+			const day = x.repeat === "monthly" ? x.repeatDay || parse(x.due || todayStr()).getDate() : null;
+			const due = nextDue(x.due, x.repeat, day);
+			Store.batch(() => {
+				Store.add("todo", { ...copy, done: true, repeat: "", remind: false, doneAt: Date.now() });
+				Store.update(x.id, { due, repeatDay: day });
+			});
+			H.toast(t("nextRepeat", { date: dueText({ due }) }));
 			return;
 		}
 		Store.update(x.id, { done, doneAt: done ? Date.now() : null });
@@ -232,8 +243,8 @@
 	}
 	function clearDone() {
 		const done = todos().filter((x) => x.done);
-		done.forEach((x) => Store.remove(x.id));
-		H.toast(t("clearedN", { n: num(done.length) }), { run: () => done.forEach((x) => { const c = { ...x }; delete c.id; Store.add("todo", c); }) });
+		Store.batch(() => done.forEach((x) => Store.remove(x.id)));
+		H.toast(t("clearedN", { n: num(done.length) }), { run: () => Store.batch(() => done.forEach((x) => { const c = { ...x }; delete c.id; Store.add("todo", c); })) });
 	}
 
 	function renderHome() {
@@ -335,9 +346,13 @@
 		$("taskTitle").focus();
 	}
 	$("taskForm").addEventListener("submit", (e) => {
-		if (e.submitter && e.submitter.value !== "save") return;
 		const text = $("taskTitle").value.trim();
-		if (!text) return e.preventDefault();
+		if (!text) {
+			e.preventDefault();
+			$("taskTitle").value = "";
+			$("taskTitle").reportValidity();
+			return;
+		}
 		const remind = $("taskRemind").checked;
 		if (remind && (!$("taskDate").value || !$("taskTime").value)) {
 			e.preventDefault();
@@ -357,7 +372,9 @@
 			labels: [...pickedLabels]
 		};
 		if (fields.repeat && !fields.due) fields.due = todayStr();
-		if (editing) Store.update(editing.id, fields);
+		// A new date or repeat: the day of the month counts from the new date again.
+		if (editing && (fields.due !== editing.due || fields.repeat !== editing.repeat)) fields.repeatDay = null;
+		if (editing) Store.update(editing.id, fields) || Store.add("todo", { ...fields, done: !!editing.done });
 		else {
 			Store.add("todo", { ...fields, done: false });
 			$("todoInput").value = "";
@@ -391,21 +408,26 @@
 		$("boardName").focus();
 	}
 	$("boardForm").addEventListener("submit", (e) => {
-		if (e.submitter && e.submitter.value !== "save") return;
 		const name = $("boardName").value.trim();
-		if (!name) return e.preventDefault();
-		if (editingBoard) Store.update(editingBoard.id, { name, color: boardColor });
-		else Store.add("board", { name, color: boardColor });
+		if (!name) {
+			e.preventDefault();
+			$("boardName").value = "";
+			$("boardName").reportValidity();
+			return;
+		}
+		if (!editingBoard || !Store.update(editingBoard.id, { name, color: boardColor })) Store.add("board", { name, color: boardColor });
 	});
 	$("boardDelete").addEventListener("click", () => {
 		const b = editingBoard;
 		if (!b) return;
 		const inside = todos().filter((x) => x.board === b.id);
 		// Tasks are kept and moved to the default board.
-		inside.forEach((x) => Store.update(x.id, { board: null }));
-		Store.remove(b.id);
+		Store.batch(() => {
+			inside.forEach((x) => Store.update(x.id, { board: null }));
+			Store.remove(b.id);
+		});
 		$("boardDialog").close();
-		H.toast(t("boardDeleted"), { run: () => { const nb = Store.add("board", { name: b.name, color: b.color, order: b.order }); inside.forEach((x) => Store.update(x.id, { board: nb.id })); } });
+		H.toast(t("boardDeleted"), { run: () => Store.batch(() => { const nb = Store.add("board", { name: b.name, color: b.color, order: b.order }); inside.forEach((x) => Store.update(x.id, { board: nb.id })); }) });
 	});
 
 	$("boardMove").addEventListener("click", () => {
@@ -413,17 +435,17 @@
 		if (!b) return;
 		const to = $("boardMoveTo").value || null;
 		const inside = todos().filter((x) => x.board === b.id);
-		inside.forEach((x) => Store.update(x.id, { board: to }));
+		Store.batch(() => inside.forEach((x) => Store.update(x.id, { board: to })));
 		$("boardDialog").close();
-		H.toast(t("movedN", { n: num(inside.length) }), { run: () => inside.forEach((x) => Store.update(x.id, { board: b.id })) });
+		H.toast(t("movedN", { n: num(inside.length) }), { run: () => Store.batch(() => inside.forEach((x) => Store.update(x.id, { board: b.id }))) });
 	});
 	$("boardClear").addEventListener("click", () => {
 		const b = editingBoard;
 		if (!b) return;
 		const inside = todos().filter((x) => x.board === b.id);
-		inside.forEach((x) => Store.remove(x.id));
+		Store.batch(() => inside.forEach((x) => Store.remove(x.id)));
 		$("boardDialog").close();
-		H.toast(t("clearedN", { n: num(inside.length) }), { run: () => inside.forEach((x) => { const c = { ...x }; delete c.id; Store.add("todo", c); }) });
+		H.toast(t("clearedN", { n: num(inside.length) }), { run: () => Store.batch(() => inside.forEach((x) => { const c = { ...x }; delete c.id; Store.add("todo", c); })) });
 	});
 
 	/* ---------- page & quick add ---------- */

@@ -275,8 +275,9 @@
 		return new Promise((res, rej) => {
 			const x = d.transaction("walls", mode);
 			const out = fn(x.objectStore("walls"));
-			x.oncomplete = () => res(out && "result" in out ? out.result : undefined);
-			x.onerror = () => rej(x.error);
+			x.oncomplete = () => { d.close(); res(out && "result" in out ? out.result : undefined); };
+			// A full disk ends the transaction with "abort", without an "error".
+			x.onerror = x.onabort = () => { d.close(); rej(x.error || new Error("storage")); };
 		});
 	}
 	const walls = () => tx("readonly", (st) => st.getAll()).then((a) => (a || []).filter((x) => !x.kind).sort((x, y) => x.at - y.at));
@@ -448,16 +449,17 @@
 	async function useWall(id) {
 		if (id === "bing") {
 			const b = (await getBing()) || (await bingRefresh(true).catch(() => null));
-			if (!b) return false;
-			ls("hamyar_wall_id", "bing");
-			ls("hamyar_wall_at", String(Date.now()));
-			return setWallpaper(b.data);
+			return !!b && show("bing", b.data);
 		}
 		const w = BUILTIN.find((x) => x.id === id) || (id.startsWith("c-") && colors().find((x) => x.id === id)) || (await walls()).find((x) => x.id === id);
-		if (!w) return false;
+		return !!w && show(id, w.data);
+	}
+	// The name follows only when the picture itself could be stored.
+	function show(id, data) {
+		if (!setWallpaper(data)) return false;
 		ls("hamyar_wall_id", id);
 		ls("hamyar_wall_at", String(Date.now()));
-		return setWallpaper(w.data);
+		return true;
 	}
 	// A ready-made wallpaper that no longer ships (removed in 2.16.3): switch to another one instead of a blank page.
 	{

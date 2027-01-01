@@ -26,15 +26,81 @@
 	const changeHandlers = new Set();
 	window.H = { $, el, num, setting, widgetOn, onRefresh: (fn) => changeHandlers.add(fn) };
 
+	/** A typed amount as a number: Persian and Arabic digits, and either way of writing ("1,200.50", "1.200,50", "12,5"). */
+	H.parseNum = (raw) => {
+		let s = String(raw ?? "").replace(/[۰-۹]/g, (c) => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c))
+			.replace(/[\s٬،'’]/g, "").replace(/٫/g, ".");
+		const comma = s.lastIndexOf(","), dot = s.lastIndexOf(".");
+		if (comma >= 0 && dot >= 0) s = comma > dot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+		// One comma with two digits after it is a decimal comma; groups of three are thousands.
+		else if (comma >= 0) s = /^[+-]?\d{1,3}(,\d{3})+$/.test(s) && !/^[+-]?0,/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
+		else if (/^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s) || (I18n.lang === "de" && /^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(s))) s = s.replace(/\./g, "");
+		return s === "" ? NaN : Number(s);
+	};
+
+	// Number boxes take only 0-9, so digits typed on a Persian or Arabic keyboard are turned into those.
+	document.addEventListener("beforeinput", (e) => {
+		if (!e.data || !/[۰-۹٠-٩٫]/.test(e.data) || !e.target.matches?.('input[type="number"]')) return;
+		e.preventDefault();
+		document.execCommand("insertText", false, e.data.replace(/[۰-۹٠-٩]/g, (c) => (c.charCodeAt(0) & 15) % 10).replace(/٫/g, "."));
+	});
+
+	/* ---------- what is on top ----------
+	 * While a modal dialog is open, only the things inside it can be clicked. So messages and menus are put inside
+	 * the dialog on top, and shown in the browser's top layer, where nothing covers or cuts them. */
+	const toastEl = $("toast"); // it moves from dialog to dialog, so it is kept here and not looked up again
+	const openedDialogs = [];
+	const nativeShowModal = HTMLDialogElement.prototype.showModal;
+	HTMLDialogElement.prototype.showModal = function () {
+		nativeShowModal.call(this);
+		const i = openedDialogs.indexOf(this);
+		if (i >= 0) openedDialogs.splice(i, 1);
+		openedDialogs.push(this);
+		if (!toastEl.hidden) raiseToast();
+	};
+	const topDialog = () => openedDialogs.findLast((d) => d.open && d.isConnected) || document.body;
+	function raise(node) {
+		const home = topDialog();
+		if (node.parentNode !== home) home.append(node);
+		if (!node.showPopover) return;
+		node.popover = "manual";
+		if (!node.matches(":popover-open")) node.showPopover();
+	}
+	document.addEventListener("close", () => { closeMenu(); if (!toastEl.hidden) raiseToast(); }, true);
+	// A dialog that draws itself again throws out everything in it; a message on screen comes back.
+	const redrawn = new MutationObserver(() => !toastEl.hidden && !toastEl.isConnected && raiseToast());
+	function raiseToast() {
+		raise(toastEl);
+		redrawn.disconnect();
+		redrawn.observe(toastEl.parentNode, { childList: true });
+	}
+
+	/** May a window open by itself now (weekly summary, celebration, what's new)? Not over another window or the tour,
+	 * and not in front of someone who is writing: what they type or the Enter they press would go to the wrong place. */
+	let lastInput = 0;
+	for (const ev of ["keydown", "input", "pointerdown"]) document.addEventListener(ev, () => (lastInput = Date.now()), { capture: true, passive: true });
+	H.mayInterrupt = () => {
+		const a = document.activeElement;
+		const writing = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|range|button|file)$/.test(a.type) && a.value;
+		return document.visibilityState === "visible" && !writing && Date.now() - lastInput > 4000 && !menuEl
+			&& !document.querySelector("dialog[open], #celebrate, #breathe") && !(H.tourOpen && H.tourOpen()) && !document.documentElement.classList.contains("focus-on");
+	};
+
 	/* ---------- toast ---------- */
 	let toastTimer;
+	const hideToast = () => {
+		toastEl.hidden = true;
+		redrawn.disconnect();
+		document.body.append(toastEl);
+	};
 	function toast(msg, action) {
-		const tEl = $("toast");
-		tEl.replaceChildren(el("span", {}, msg));
-		if (action) tEl.append(el("button", { class: "link-btn", type: "button", onclick: () => { action.run(); tEl.hidden = true; } }, action.label || t("undo")));
-		tEl.hidden = false;
+		toastEl.replaceChildren(el("span", {}, msg));
+		if (action) toastEl.append(el("button", { class: "link-btn", type: "button", onclick: () => { hideToast(); action.run(); } }, action.label || t("undo")));
+		toastEl.hidden = false;
+		raiseToast();
 		clearTimeout(toastTimer);
-		toastTimer = setTimeout(() => (tEl.hidden = true), action ? 6000 : 3000);
+		// Long messages stay long enough to be read.
+		toastTimer = setTimeout(hideToast, action ? 6000 : Math.max(3000, String(msg).length * 70));
 	}
 	H.toast = toast;
 
@@ -57,7 +123,7 @@
 		menuEl = build(items);
 		menuEl.classList.add("menu-root");
 		if (opts.className) menuEl.classList.add(opts.className);
-		document.body.append(menuEl);
+		raise(menuEl);
 		const r = anchor.getBoundingClientRect(), m = menuEl.getBoundingClientRect();
 		let top = r.bottom + 6, left = document.dir === "rtl" ? r.right - m.width : r.left;
 		if (top + m.height > innerHeight - 8) top = Math.max(8, r.top - m.height - 6);
@@ -67,7 +133,7 @@
 		menuEl.querySelector(".menu-item").focus();
 	}
 	document.addEventListener("pointerdown", (e) => menuEl && !menuEl.contains(e.target) && !e.target.closest("[data-menu-open]") && closeMenu());
-	document.addEventListener("keydown", (e) => e.key === "Escape" && menuEl && (closeMenu(), e.stopPropagation()), true);
+	document.addEventListener("keydown", (e) => e.key === "Escape" && menuEl && (closeMenu(), e.preventDefault(), e.stopPropagation()), true);
 	window.addEventListener("resize", closeMenu);
 	window.addEventListener("blur", closeMenu);
 	H.menu = menu;
@@ -118,7 +184,15 @@
 	};
 	const engine = () => ENGINES[setting("engine", "google")] || ENGINES.google;
 	H.ENGINES = ENGINES;
-	const isUrl = (q) => !/\s/.test(q) && /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/i.test(q);
+	// A web address: http(s)://…, localhost, an IP address, or a name that ends in letters (so "3.14" is a search).
+	function isUrl(q) {
+		if (/^https?:\/\/\S+$/i.test(q)) return true;
+		const m = /^([^\s/?#:]+)(:\d{1,5})?([/?#]\S*)?$/.exec(q);
+		if (!m) return false;
+		if (/^localhost$/i.test(m[1])) return true;
+		if (/^\d{1,3}(\.\d{1,3}){3}$/.test(m[1])) return m[1].split(".").every((n) => n <= 255);
+		return /^(?:[\p{L}\p{N}_-]+\.)+(?:\p{L}{2,}|xn--[a-z0-9-]+)$/iu.test(m[1]);
+	}
 	// Search history stays on this device only, and only when turned on in Settings.
 	const HIST = "hamyar_search_hist";
 	const hist = () => {
@@ -142,9 +216,9 @@
 		e.preventDefault();
 		go($("searchInput").value.trim());
 	});
-	let histSel = -1;
+	let histSel = -1, typed = ""; // typed: what the person wrote, while the arrow keys show other searches in the box
 	function renderHist() {
-		const q = $("searchInput").value.trim().toLowerCase();
+		const q = (histSel >= 0 ? typed : $("searchInput").value).trim().toLowerCase();
 		const list = setting("searchHistory", false) ? hist().filter((x) => !q || x.toLowerCase().includes(q)).slice(0, 8) : [];
 		const ul = $("searchHist");
 		ul.hidden = !list.length || document.activeElement !== $("searchInput");
@@ -159,15 +233,21 @@
 	$("searchInput").addEventListener("input", () => { histSel = -1; renderHist(); });
 	$("searchInput").addEventListener("blur", () => setTimeout(() => ($("searchHist").hidden = true), 100));
 	$("searchInput").addEventListener("keydown", (e) => {
+		if (e.key === "Escape") {
+			// The first Escape closes the list; the next one clears the box, as the browser does.
+			if (!$("searchHist").hidden) { e.preventDefault(); $("searchHist").hidden = true; }
+			return;
+		}
+		if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
 		const list = renderHist();
-		if (!list.length) return;
-		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+		if (list.length) {
 			e.preventDefault();
+			if (histSel < 0) typed = $("searchInput").value;
 			if (e.key === "ArrowDown") histSel = histSel + 1 >= list.length ? -1 : histSel + 1;
 			else histSel = histSel - 1 < -1 ? list.length - 1 : histSel - 1;
-			$("searchInput").value = histSel >= 0 ? list[histSel] : $("searchInput").value;
+			$("searchInput").value = histSel >= 0 ? list[histSel] : typed;
 			renderHist();
-		} else if (e.key === "Escape") $("searchHist").hidden = true;
+		}
 	});
 
 	// Image search: upload to Google Lens, or search by image link / keyword.
@@ -235,11 +315,13 @@
 	/* ---------- bookmarks ---------- */
 	const favicon = (url) => Compat.favicon(url, 64);
 	function normalizeUrl(raw) {
-		let s = raw.trim();
-		if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s;
-		const u = new URL(s);
+		const s = raw.trim();
+		// "example.com:8080" has no scheme either, so look for "://".
+		const full = /^[a-z][a-z0-9+.-]*:\/\//i.test(s);
+		const u = new URL(full ? s : "https://" + s);
 		if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("protocol");
-		if (!u.hostname.includes(".") && u.hostname !== "localhost") throw new Error("host");
+		// A name without a dot (a device at home, like http://nas) is fine when it is written in full.
+		if (!full && !/[.:]/.test(u.hostname) && u.hostname !== "localhost") throw new Error("host");
 		return u.toString();
 	}
 	let editingBm = null;
@@ -289,13 +371,18 @@
 	}
 	document.querySelectorAll("#bmKind .seg-btn").forEach((b) => b.addEventListener("click", () => { bmKind = b.dataset.kind; renderBmKind(); }));
 	$("bmForm").addEventListener("submit", (e) => {
-		if (e.submitter && e.submitter.value !== "save") return;
 		const emoji = $("bmEmoji").value.trim();
+		const bad = (key, field) => {
+			e.preventDefault();
+			$("bmError").textContent = t(key);
+			$("bmError").hidden = false;
+			$(field).focus();
+		};
 		if (bmKind === "folder") {
 			const title = $("bmName").value.trim();
-			if (!title) return e.preventDefault();
+			if (!title) return bad("needName", "bmName");
 			const parent = $("bmFolder").value || "";
-			if (editingBm) Store.update(editingBm.id, { title, emoji, folder: descendants(editingBm.id).has(parent) ? "" : parent });
+			if (editingBm && alive(editingBm.id)) Store.update(editingBm.id, { title, emoji, folder: descendants(editingBm.id).has(parent) ? "" : parent });
 			else Store.add("folder", { title, emoji: emoji || "📁", folder: parent, order: Store.list("bookmark").length + folders().length });
 			if (editingBm && openFolderId === editingBm.id) renderFolder();
 			return;
@@ -304,14 +391,12 @@
 		try {
 			url = normalizeUrl($("bmUrl").value);
 		} catch {
-			e.preventDefault();
-			$("bmError").textContent = t("invalidUrl");
-			$("bmError").hidden = false;
-			return;
+			return bad("invalidUrl", "bmUrl");
 		}
 		const title = $("bmName").value.trim() || new URL(url).hostname.replace(/^www\./, "");
 		const folder = $("bmFolder").value || "";
-		if (editingBm) Store.update(editingBm.id, { title, url, emoji, folder });
+		// The shortcut being edited may have been deleted in another tab meanwhile; then it is saved as a new one.
+		if (editingBm && alive(editingBm.id)) Store.update(editingBm.id, { title, url, emoji, folder });
 		else Store.add("bookmark", { title, url, emoji, folder });
 	});
 	$("bmUrl").addEventListener("blur", () => {
@@ -329,13 +414,15 @@
 			// What was inside a deleted folder (shortcuts and folders) moves up one level.
 			const up = parentOf(editingBm);
 			const inside = childrenOf(editingBm.id);
-			inside.forEach((x) => Store.update(x.id, { folder: up }));
-			Store.remove(editingBm.id);
 			if (openFolderId === editingBm.id) {
-				if (up) { openFolderId = up; renderFolder(); }
+				if (up) openFolderId = up;
 				else if ($("folderDialog").open) $("folderDialog").close();
 			}
-			toast(t("folderDeleted"), { run: () => { const f = Store.add("folder", snap); inside.forEach((x) => Store.update(x.id, { folder: f.id })); } });
+			Store.batch(() => {
+				inside.forEach((x) => Store.update(x.id, { folder: up }));
+				Store.remove(editingBm.id);
+			});
+			toast(t("folderDeleted"), { run: () => Store.batch(() => { const f = Store.add("folder", snap); inside.forEach((x) => Store.update(x.id, { folder: f.id })); }) });
 		} else {
 			Store.remove(editingBm.id);
 			toast(t("shortcutDeleted"), { run: () => Store.add("bookmark", snap) });
@@ -370,6 +457,7 @@
 				"data-id": item.id,
 				draggable: "true",
 				ondragstart: () => (dragId = item.id),
+				ondragend: () => (dragId = null),
 				oncontextmenu: (e) => { e.preventDefault(); tileMenu(e.currentTarget.querySelector(".bm-edit"), item); },
 				ondragover: (e) => e.preventDefault(),
 				ondrop: (e) => {
@@ -380,11 +468,12 @@
 					if (isFolder && dragged && dragged.type === "bookmark") return Store.update(dragId, { folder: item.id });
 					if (isFolder && dragged && dragged.type === "folder" && !descendants(dragId).has(item.id)) return Store.update(dragId, { folder: item.id });
 					const all = siblings();
-					const from = all.findIndex((x) => x.id === dragId);
-					if (from < 0) return;
+					const from = all.findIndex((x) => x.id === dragId), to = all.findIndex((x) => x.id === item.id);
+					if (from < 0 || to < 0) return;
+					// It takes the place of the tile it was dropped on, whichever side it came from.
 					const [moved] = all.splice(from, 1);
-					all.splice(all.findIndex((x) => x.id === item.id), 0, moved);
-					all.forEach((x, i) => x.order !== i && Store.update(x.id, { order: i }));
+					all.splice(to, 0, moved);
+					Store.batch(() => all.forEach((x, i) => x.order !== i && Store.update(x.id, { order: i })));
 				}
 			},
 			main,
@@ -472,7 +561,7 @@
 		const inside = () => childrenOf(id);
 		$("folderFace").replaceChildren(folderPreview(f, inside(), "big"));
 		const nIn = inside().length;
-		$("folderCount").textContent = nIn ? t("folderCount", { n: H.num ? H.num(nIn) : nIn }) : t("folderEmpty");
+		$("folderCount").textContent = nIn ? t(nIn === 1 ? "folderCount1" : "folderCount", { n: num(nIn) }) : t("folderEmpty");
 		const items = inside().map((x) => tile(x, inside));
 		items.push(el("li", { class: "bm" }, el("button", { class: "bm-add", type: "button", onclick: () => openBmDialog(null, id) }, el("span", { class: "bm-icon" }, "+"), el("span", { class: "bm-name" }, t("add")))));
 		$("folderList").replaceChildren(...items);
@@ -662,8 +751,9 @@
 	$("bmImport").addEventListener("click", () => { $("bmDialog").close(); openIb(); });
 	$("browsersBtn").addEventListener("click", () => { $("settingsDialog").close(); openIb(); });
 	$("ibFilter").addEventListener("input", renderIb);
-	$("importBmDialog").addEventListener("close", () => {
-		if ($("importBmDialog").returnValue !== "add") return;
+	// Enter in the filter box only filters; it must not add what is picked and close the window.
+	$("ibFilter").addEventListener("keydown", (e) => e.key === "Enter" && e.preventDefault());
+	$("importBmDialog").querySelector("form").addEventListener("submit", () => Store.batch(() => {
 		const picked = ibItems.filter((it, i, a) => ibPicked.has(it.url) && a.findIndex((x) => x.url === it.url) === i);
 		const folderIds = {};
 		let order = Math.max(0, ...topItems().map((x) => x.order ?? 0)) + 1;
@@ -674,8 +764,9 @@
 			try { title ||= new URL(it.url).hostname.replace(/^www\./, ""); } catch {}
 			Store.add("bookmark", { title: (title || it.url).slice(0, 60), url: it.url, folder, ...(folder ? {} : { order: order++ }) });
 		});
-		if (picked.length) toast(t("addedN", { n: num(picked.length) }));
-	});
+		// (the message waits until the window has closed)
+		if (picked.length) setTimeout(() => toast(t("addedN", { n: num(picked.length) })));
+	}));
 
 	/* ---------- notes ---------- */
 	let openNoteId = null;
@@ -700,11 +791,19 @@
 		if (!openNoteId) return;
 		const n = Store.get().items[openNoteId];
 		const title = $("noteTitleInput").value, body = $("noteBodyInput").value;
-		if (n && (n.title !== title || n.body !== body)) Store.update(openNoteId, { title, body });
+		if (n && !n.deleted) {
+			if (n.title !== title || n.body !== body) Store.update(openNoteId, { title, body });
+		} else if ((title + body).trim()) openNoteId = Store.add("note", { title, body }).id; // deleted elsewhere while being written here
 		$("noteSaved").textContent = t("saved");
 	}
 	$("noteTitleInput").addEventListener("input", saveNoteSoon);
 	$("noteBodyInput").addEventListener("input", saveNoteSoon);
+	// Enter in the title goes on to the text.
+	$("noteTitleInput").addEventListener("keydown", (e) => {
+		if (e.key !== "Enter" || e.isComposing) return;
+		e.preventDefault();
+		$("noteBodyInput").focus();
+	});
 	$("noteDialog").addEventListener("close", () => {
 		saveNoteNow();
 		const n = openNoteId && Store.get().items[openNoteId];
@@ -781,6 +880,12 @@
 	}
 	$("accentInput").addEventListener("change", (e) => { Store.setSetting("accent", e.target.value); renderThemeGrid(); });
 	$("accentReset").addEventListener("click", () => { Store.setSetting("accent", ""); renderThemeGrid(); });
+	// A picture can be too big for the browser's storage; say so instead of showing nothing.
+	async function useWall(id) {
+		const ok = await Themes.useWall(id).catch(() => false);
+		if (!ok) toast(t("wallTooBig"));
+		return ok;
+	}
 	async function renderWalls() {
 		let list = await Themes.walls().catch(() => []);
 		// A wallpaper chosen before collections existed joins the collection.
@@ -796,20 +901,20 @@
 		// The ✓ in the corner puts a picture in the rotation set (or takes it out).
 		const setBtn = (id) => el("button", { type: "button", class: "wall-set" + (set.includes(id) ? " on" : ""), "aria-pressed": String(set.includes(id)), title: t("slideToggle"), "aria-label": t("slideToggle"), onclick: () => slideToggle(id) }, "✓");
 		const thumb = (w, src, extra = {}) => el("div", { class: "wall-th" + (w.id === active ? " on" : "") + (set.includes(w.id) ? " in-set" : "") },
-			el("button", { type: "button", class: "wall-pick", "aria-pressed": String(w.id === active), title: extra.title || t("useWallpaper"), onclick: extra.pick || (async () => { await Themes.useWall(w.id); renderThemeGrid(); }) }, el("img", { src, alt: "", loading: "lazy" })),
+			el("button", { type: "button", class: "wall-pick", "aria-pressed": String(w.id === active), title: extra.title || t("useWallpaper"), onclick: extra.pick || (async () => { await useWall(w.id); renderThemeGrid(); }) }, el("img", { src, alt: "", loading: "lazy" })),
 			extra.noSet ? null : setBtn(w.id),
 			extra.badge ? el("span", { class: "wall-badge" }, extra.badge) : null,
 			extra.del || null);
 		$("colorWalls").replaceChildren(...Themes.colors().map((w) => el("div", { class: "wall-th color" + (w.id === active ? " on" : "") },
-			el("button", { type: "button", class: "wall-pick", "aria-pressed": String(w.id === active), title: t("useWallpaper"), onclick: async () => { await Themes.useWall(w.id); Store.setSetting("wallBuiltin", w.id); renderThemeGrid(); } }, el("img", { src: w.thumb, alt: "" })))));
-		$("builtinWalls").replaceChildren(...Themes.BUILTIN.map((w) => thumb(w, w.thumb, { pick: async () => { await Themes.useWall(w.id); Store.setSetting("wallBuiltin", w.id); renderThemeGrid(); } })));
+			el("button", { type: "button", class: "wall-pick", "aria-pressed": String(w.id === active), title: t("useWallpaper"), onclick: async () => { if (await useWall(w.id)) Store.setSetting("wallBuiltin", w.id); renderThemeGrid(); } }, el("img", { src: w.thumb, alt: "" })))));
+		$("builtinWalls").replaceChildren(...Themes.BUILTIN.map((w) => thumb(w, w.thumb, { pick: async () => { if (await useWall(w.id)) Store.setSetting("wallBuiltin", w.id); renderThemeGrid(); } })));
 		$("wallGrid").replaceChildren(
 			...list.map((w) => thumb(w, w.data, { del: el("button", { type: "button", class: "wall-x", title: t("delete"), "aria-label": t("delete"), onclick: async () => {
 				await Themes.removeWall(w.id);
 				if (set.includes(w.id)) Themes.toggleInSet(w.id, false);
 				if (w.id === active) {
 					const rest = await Themes.walls();
-					if (rest.length) await Themes.useWall(rest[0].id);
+					if (rest.length) await useWall(rest[0].id);
 					else Themes.setWallpaper(null);
 				}
 				renderThemeGrid();
@@ -836,7 +941,7 @@
 				items.push(thumb({ id: "bing-" + b.key }, Themes.BING + b.urlbase + "_320x180.jpg", { noSet: true, title: (b.title || "") + " · " + t("bingSave"), pick: async () => {
 					const id = await Themes.saveBing(b.urlbase).catch(() => null);
 					if (!id) return toast(t("bingFailed"));
-					await Themes.useWall(id);
+					await useWall(id);
 					toast(t("bingSaved"));
 					renderThemeGrid();
 				} }));
@@ -846,7 +951,7 @@
 				if (!(await Themes.bingAsk())) return toast(t("needPermission"));
 				const r = await Themes.bingRefresh(true).catch(() => null);
 				if (!r) return toast(t("bingFailed"));
-				await Themes.useWall("bing");
+				await useWall("bing");
 				renderThemeGrid();
 			} }, el("span", { class: "bing-ic" }, "🌄"), el("small", {}, t("bingOn"))));
 		}
@@ -865,7 +970,7 @@
 		const s = Themes.toggleInSet(id, !was.includes(id));
 		// The first picture of a set: turn the rotation on (each new tab) and show something from the set.
 		if (s.length && Themes.rotation() === "off") Themes.rotation("tab");
-		if (s.length === 1 && was.length === 0 && Themes.activeWall() !== id) await Themes.useWall(id);
+		if (s.length === 1 && was.length === 0 && Themes.activeWall() !== id) await useWall(id);
 		renderThemeGrid();
 	}
 	$("wallOrder").addEventListener("change", (e) => Themes.order(e.target.value));
@@ -1041,8 +1146,12 @@
 				msg = dastyarSummary(res);
 				if (res.undo) H.toast(t("dastyarReplaced"), { label: t("undo"), run: res.undo });
 			} else {
+				if (!json || typeof json !== "object" || (!json.items && !json.settings)) throw new Error("not a backup");
 				const incoming = Store.normalize(json);
 				const n = Object.values(incoming.items).filter((i) => !i.deleted).length;
+				// Things deleted after the backup was made come back: that is what a backup is for.
+				const cur = Store.get().items;
+				for (const it of Object.values(incoming.items)) if (!it.deleted && cur[it.id]?.deleted) it.updatedAt = Math.max(Date.now(), cur[it.id].updatedAt + 1);
 				Store.replace(Store.merge(Store.get(), incoming), "local");
 				await restoreLocal(json.local);
 				msg = t("importedN", { n: num(n) });
@@ -1119,7 +1228,11 @@
 		const tg = e.target;
 		if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
 		if (document.querySelector("dialog[open]")) return;
-		const hit = KEYS.find(([k]) => k === e.key.toLowerCase() || k === e.key);
+		if (H.tourOpen && H.tourOpen()) return;
+		// On a keyboard that is not set to Latin letters (Persian, for example) the key's place counts.
+		const place = e.code === "Slash" ? (e.shiftKey ? "?" : "/") : e.code === "Comma" ? "," : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : "";
+		const key = /^[ -~]$/.test(e.key) ? e.key.toLowerCase() : e.key.length === 1 ? place : "";
+		const hit = KEYS.find(([k]) => k === key);
 		if (!hit) return;
 		e.preventDefault();
 		hit[2]();
@@ -1287,7 +1400,8 @@
 	I18n.onChange(() => renderAll());
 
 	window.hamyarReady = (async function init() {
-		await Store.load();
+		Store.onSaveError(() => toast(t("saveFailed")));
+		await Store.load().catch((e) => { console.error(e); setTimeout(() => toast(t("loadFailed")), 500); });
 		if (!Store.list("bookmark").length && !setting("seeded", false)) {
 			[["Google", "https://www.google.com"], ["Gmail", "https://mail.google.com"], ["YouTube", "https://www.youtube.com"], ["Drive", "https://drive.google.com"]].forEach(([title, url]) => Store.add("bookmark", { title, url, seed: true }));
 			Store.setSetting("seeded", true);

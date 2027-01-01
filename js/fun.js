@@ -17,7 +17,7 @@
 	const pad = (n) => String(n).padStart(2, "0");
 	const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 	/** Persian calendar parts of a date, with latin digits. */
-	const jparts = (d) => Object.fromEntries(new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", { year: "numeric", month: "numeric", day: "numeric" }).formatToParts(d).filter((x) => x.type !== "literal").map((x) => [x.type, parseInt(x.value, 10)]));
+	const jparts = (d) => EvCore.parts("persian", d);
 	/** Small counters kept in the synced settings (fal count, games played, …). */
 	const stats = () => H.setting("funStats", {}) || {};
 	function bump(k, by = 1) {

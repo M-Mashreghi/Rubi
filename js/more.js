@@ -151,7 +151,6 @@
 	const CATS = [["food", "🍔"], ["transport", "🚕"], ["shopping", "🛍️"], ["bills", "🧾"], ["home", "🏠"], ["fun", "🎬"], ["health", "💊"], ["edu", "📚"], ["gift", "🎁"], ["other", "📦"]];
 	const CURS = ["IRT", "USD", "EUR", "CHF", "GBP", "TRY", "AED", "CAD"];
 	const catOf = (id) => CATS.find((c) => c[0] === id) || CATS[CATS.length - 1];
-	const toLatin = (s) => String(s).replace(/[۰-۹]/g, (c) => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[,٬،\s]/g, "").replace(/٫/g, ".");
 	function money(v, cur) {
 		if (cur === "IRT") return num(Math.round(v)) + " " + t("toman");
 		try {
@@ -226,11 +225,12 @@
 	}
 	$("expForm").addEventListener("submit", (e) => {
 		e.preventDefault();
-		const amount = Number(toLatin($("expAmount").value));
+		const amount = H.parseNum($("expAmount").value);
 		if (!(amount > 0)) return toast(t("expBad"));
 		const cur = $("expCur").value;
-		Store.add("expense", { amount, cur, cat: $("expCat").value, note: $("expNote").value.trim().slice(0, 60), date: $("expDate").value || dstr(new Date()) });
-		budgetCheck($("expCat").value, cur, amount);
+		const date = $("expDate").value || dstr(new Date());
+		Store.add("expense", { amount, cur, cat: $("expCat").value, note: $("expNote").value.trim().slice(0, 60), date });
+		budgetCheck($("expCat").value, cur, amount, date);
 		if (setting("expCur") !== cur) Store.setSetting("expCur", cur);
 		$("expAmount").value = "";
 		$("expNote").value = "";
@@ -256,7 +256,7 @@
 	function saveBudget() {
 		const caps = {};
 		$("expBudget").querySelectorAll("input[data-cat]").forEach((i) => {
-			const v = Number(toLatin(i.value));
+			const v = H.parseNum(i.value);
 			if (v > 0) caps[i.dataset.cat] = v;
 		});
 		Store.setSetting("budget", Object.keys(caps).length ? { cur: $("budgetCur").value, caps } : null);
@@ -268,13 +268,15 @@
 		if (!$("expBudget").hidden) drawBudget();
 	});
 	// After adding an expense: warn at 80% and 100% of that category's cap for the current month.
-	function budgetCheck(cat, cur, added) {
+	function budgetCheck(cat, cur, added, date) {
 		const b = setting("budget", null);
 		const cap = b && b.cur === cur && b.caps && Number(b.caps[cat]);
 		if (!cap) return;
 		const calId = H.calOrder()[0];
 		const p = EvCore.parts(calId, noon());
-		const spent = Store.list("expense").filter((x) => x.cur === cur && x.cat === cat && x.date && (() => { const q = EvCore.parts(calId, new Date(x.date + "T12:00")); return q.year === p.year && q.month === p.month; })()).reduce((a, x) => a + Number(x.amount || 0), 0);
+		const thisMonth = (k) => { const q = EvCore.parts(calId, new Date(k + "T12:00")); return q.year === p.year && q.month === p.month; };
+		if (!thisMonth(date)) return; // an expense of another month doesn't count for this month's cap
+		const spent = Store.list("expense").filter((x) => x.cur === cur && x.cat === cat && x.date && thisMonth(x.date)).reduce((a, x) => a + Number(x.amount || 0), 0);
 		const before = spent - added;
 		const name = t("ex_" + catOf(cat)[0]);
 		let msg = "";
@@ -307,6 +309,6 @@
 		const mark = () => (busy = true);
 		document.addEventListener("pointerdown", mark, { once: true, capture: true });
 		document.addEventListener("keydown", mark, { once: true, capture: true });
-		if (setting("briefAuto", true) !== false && d.getHours() >= 5 && lsGet("kamyar_brief_day") !== dstr(d) && !focus.on) setTimeout(() => !busy && !H.tourOpen?.() && !document.querySelector("dialog[open]") && openBrief(), 1200);
+		if (setting("briefAuto", true) !== false && d.getHours() >= 5 && lsGet("kamyar_brief_day") !== dstr(d) && !focus.on) setTimeout(() => !busy && H.mayInterrupt() && openBrief(), 1200);
 	});
 })();

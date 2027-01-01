@@ -105,11 +105,21 @@
 	}));
 	["evAllDay", "evRepeat"].forEach((id) => $(id).addEventListener("change", renderKind));
 	$("evDate").addEventListener("input", renderHint);
+	// A start moved past the end takes the end along (an end before the start, typed on purpose, means the next day).
+	$("evStart").addEventListener("change", () => {
+		const s = $("evStart").value, e = $("evEnd").value;
+		if (!s || !e || e > s) return;
+		$("evEnd").value = s < "23:00" ? String(+s.slice(0, 2) + 1).padStart(2, "0") + s.slice(2) : "23:59";
+	});
 	$("evClose").addEventListener("click", () => $("eventDialog").close());
 	$("eventForm").addEventListener("submit", (e) => {
 		const title = $("evTitle").value.trim();
 		const date = $("evDate").value;
-		if (!title || !date) return e.preventDefault();
+		if (!title || !date) {
+			e.preventDefault();
+			if (!title) { $("evTitle").value = ""; $("evTitle").reportValidity(); }
+			return;
+		}
 		const bday = kind === "birthday";
 		const rv = $("evRemind").value;
 		const fields = {
@@ -123,8 +133,7 @@
 			remind: rv === "" ? "" : Number(rv),
 			year: bday ? !$("evNoYear").checked : undefined,
 		};
-		if (editing) Store.update(editing.id, fields);
-		else Store.add("event", fields);
+		if (!editing || !Store.update(editing.id, fields)) Store.add("event", fields);
 	});
 	$("evDelete").addEventListener("click", () => {
 		const ev = editing;

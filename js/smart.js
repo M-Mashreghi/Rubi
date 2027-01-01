@@ -48,21 +48,29 @@
 	let trTimer = 0, trSeq = 0;
 	async function translate() {
 		const q = $("trIn").value.trim();
-		let from = $("trFrom").value, to = $("trTo").value;
-		// Auto: Persian text goes to the chosen language; anything else comes back to Persian (or to the chosen one).
-		if (from === "auto" && q) {
-			if (isPersian(q) && to === "fa") to = I18n.lang === "fa" ? "en" : I18n.lang;
-			else if (!isPersian(q) && to === "en") to = "fa";
-		}
-		$("trOpen").href = `https://translate.google.com/?sl=${from}&tl=${to}&text=${encodeURIComponent(q)}&op=translate`;
-		if (!q) return $("trOut").replaceChildren();
+		const from = $("trFrom").value;
+		let to = $("trTo").value;
+		const link = () => ($("trOpen").href = `https://translate.google.com/?sl=${from}&tl=${to}&text=${encodeURIComponent(q)}&op=translate`);
+		link();
 		const seq = ++trSeq;
+		delete $("trOut").dataset.text;
+		if (!q) return $("trOut").replaceChildren();
 		$("trOut").replaceChildren(el("span", { class: "muted" }, t("loading")));
 		try {
-			const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(q)}`);
-			if (!r.ok) throw new Error(r.status);
-			const d = await r.json();
+			const ask = async () => {
+				const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(from)}&tl=${encodeURIComponent(to)}&dt=t&q=${encodeURIComponent(q)}`);
+				if (!r.ok) throw new Error(r.status);
+				return r.json();
+			};
+			let d = await ask();
 			if (seq !== trSeq) return;
+			// Automatic, and the text is already in the chosen language: translate it the other way, from or to Persian.
+			if (from === "auto" && d[2] === to) {
+				to = to !== "fa" ? "fa" : I18n.lang === "fa" ? "en" : I18n.lang;
+				link();
+				d = await ask();
+				if (seq !== trSeq) return;
+			}
 			const text = (d[0] || []).map((x) => x[0]).join("");
 			$("trOut").replaceChildren(el("div", { dir: "auto" }, text), el("small", { class: "muted" }, langName(d[2] || from) + " → " + langName(to)));
 			$("trOut").dataset.text = text;
@@ -119,14 +127,20 @@
 		const key = "kamyar_fb_" + team.id;
 		const cached = hasLocal() ? (await chrome.storage.local.get(key))[key] : null;
 		if (!force && cached && Date.now() - cached.at < FB_TTL) return cached;
-		const [last, next] = await Promise.all([fbGet("eventslast.php?id=" + team.id).catch(() => ({})), fbGet("eventsnext.php?id=" + team.id).catch(() => ({}))]);
+		const got = await Promise.allSettled([fbGet("eventslast.php?id=" + team.id), fbGet("eventsnext.php?id=" + team.id)]);
+		// Nothing could be read (offline): show the saved matches or say so, but don't remember it as "no matches".
+		if (got.every((r) => r.status === "rejected")) {
+			if (cached) return { ...cached, stale: true };
+			throw got[0].reason;
+		}
+		const [last, next] = got.map((r) => r.value || {});
 		const v = { at: Date.now(), last: (last.results || last.events || []).slice(0, 3), next: (next.events || []).slice(0, 2) };
 		if (!v.last.length && !v.next.length && cached) return { ...cached, stale: true };
 		if (hasLocal()) await chrome.storage.local.set({ [key]: v });
 		return v;
 	}
 	const evTime = (x) => {
-		const iso = x.strTimestamp ? x.strTimestamp.replace(/\+00:00$/, "") + "Z" : x.dateEvent + "T" + (x.strTime || "12:00:00").slice(0, 8) + "Z";
+		const iso = x.strTimestamp ? x.strTimestamp.replace(/(\+00:00|Z)$/, "") + "Z" : x.dateEvent + "T" + (x.strTime || "12:00:00").slice(0, 8) + "Z";
 		const d = new Date(iso);
 		return isNaN(d) ? null : d;
 	};
@@ -144,8 +158,10 @@
 			el("span", { class: "fb-team", dir: "auto" }, home), el("strong", { class: "fb-score", dir: "ltr" }, score), el("span", { class: "fb-team", dir: "auto" }, away),
 			el("small", { class: "muted fb-when" }, (d ? whenFmt(d) : x.dateEvent || "") + (x.strLeague ? " · " + x.strLeague : "")));
 	}
+	let fbTurn = 0;
 	async function drawFootball(force) {
 		if (!H.widgetOn("football")) return;
+		const mine = ++fbTurn;
 		const list = teams();
 		if (!list.length) {
 			$("fbList").replaceChildren(el("p", { class: "muted small" }, t("fbEmpty")), el("div", { class: "fb-suggest" }, ...FB_SUGGEST.slice(0, 6).map((n) => el("button", { type: "button", class: "chip", onclick: () => { $("fbInput").value = n; $("fbForm").requestSubmit(); } }, (I18n.lang === "fa" && FB_FA[n]) || n))));
@@ -159,13 +175,15 @@
 			const box = $("fbList").querySelector(`[data-id="${CSS.escape(tm.id)}"]`);
 			try {
 				const v = await fbTeam(tm, force);
+				if (mine !== fbTurn) return; // drawn again meanwhile
 				const rows = [
 					...(v.next.length ? [el("small", { class: "fb-label" }, t("fbNext")), el("ul", { class: "fb-matches" }, ...v.next.map((x) => matchRow(x, tm, false)))] : []),
 					...(v.last.length ? [el("small", { class: "fb-label" }, t("fbLast")), el("ul", { class: "fb-matches" }, ...v.last.map((x) => matchRow(x, tm, true)))] : []),
 				];
 				box.lastChild.replaceWith(rows.length ? el("div", {}, ...rows) : el("p", { class: "muted small" }, t("fbNone")));
 			} catch {
-				box.lastChild.replaceWith(el("p", { class: "error small" }, t("ratesFail")));
+				if (mine !== fbTurn) return;
+				box.lastChild.replaceWith(el("p", { class: "error small" }, t("loadFail")));
 			}
 		}
 	}
@@ -177,7 +195,9 @@
 		out.hidden = false;
 		out.replaceChildren(el("li", { class: "muted small" }, t("searching")));
 		try {
-			const d = await fbGet("searchteams.php?t=" + encodeURIComponent(q));
+			// The service knows team names in English only.
+			const en = Object.keys(FB_FA).find((k) => FB_FA[k] === q.replace(/ي/g, "ی").replace(/ك/g, "ک")) || q;
+			const d = await fbGet("searchteams.php?t=" + encodeURIComponent(en));
 			const found = (d.teams || []).filter((x) => !x.strSport || x.strSport === "Soccer").slice(0, 8);
 			if (!found.length) return out.replaceChildren(el("li", { class: "muted small" }, t("fbNotFound")));
 			out.replaceChildren(...found.map((x) => el("li", {}, el("button", { type: "button", class: "wx-pick", onclick: () => {
@@ -223,15 +243,17 @@
 		if (!obj || obj.kamyar !== "share" || !Array.isArray(obj.items)) throw new Error("bad");
 		const have = new Set(Store.list("event").map((x) => `${x.kind}|${x.title}|${x.date}`));
 		let added = 0, skipped = 0;
-		for (const it of obj.items.slice(0, 500)) {
-			if (!it || !it.title || !/^\d{4}-\d{2}-\d{2}$/.test(it.date || "")) continue;
-			const sig = `${it.kind || "event"}|${it.title}|${it.date}`;
-			if (have.has(sig)) { skipped++; continue; }
-			have.add(sig);
-			const ev = Object.fromEntries(FIELDS.filter((k) => it[k] !== undefined).map((k) => [k, it[k]]));
-			Store.add("event", { kind: "event", remind: it.kind === "birthday" ? 0 : 15, ...ev, title: String(ev.title).slice(0, 200), desc: String(ev.desc || "").slice(0, 2000), sharedFrom: String(obj.from || "").slice(0, 40) });
-			added++;
-		}
+		Store.batch(() => {
+			for (const it of obj.items.slice(0, 500)) {
+				if (!it || !it.title || !/^\d{4}-\d{2}-\d{2}$/.test(it.date || "")) continue;
+				const sig = `${it.kind || "event"}|${it.title}|${it.date}`;
+				if (have.has(sig)) { skipped++; continue; }
+				have.add(sig);
+				const ev = Object.fromEntries(FIELDS.filter((k) => it[k] !== undefined).map((k) => [k, it[k]]));
+				Store.add("event", { kind: "event", remind: it.kind === "birthday" ? 0 : 15, ...ev, title: String(ev.title).slice(0, 200), desc: String(ev.desc || "").slice(0, 2000), sharedFrom: String(obj.from || "").slice(0, 40) });
+				added++;
+			}
+		});
 		return { added, skipped, from: obj.from };
 	}
 	function openShare() {

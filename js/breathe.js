@@ -94,7 +94,7 @@
 		const onKey = (e) => e.key === "Escape" && stop();
 		document.addEventListener("keydown", onKey);
 		run = { ov, t: 0, raf: 0, onKey };
-		setTimeout(next, 600);
+		run.t = setTimeout(next, 600);
 		tick();
 	}
 	function stop(quiet) {

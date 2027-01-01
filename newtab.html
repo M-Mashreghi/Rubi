@@ -415,7 +415,7 @@
 			<div class="dialog-actions">
 				<button id="tripDelete" class="btn btn-danger" type="button" data-i18n="delete"></button>
 				<span class="grow"></span>
-				<button class="btn btn-ghost" value="cancel" formnovalidate data-i18n="cancel"></button>
+				<button class="btn btn-ghost" type="button" data-close data-i18n="cancel"></button>
 				<button class="btn" value="save" data-i18n="save"></button>
 			</div>
 		</form>
@@ -523,7 +523,7 @@
 			<div class="dialog-actions">
 				<button id="deleteNote" class="btn btn-danger" type="button" data-i18n="delete"></button>
 				<span id="noteSaved" class="muted"></span>
-				<button class="btn" value="close" data-i18n="close"></button>
+				<button class="btn" type="button" data-close data-i18n="close"></button>
 			</div>
 		</form>
 	</dialog>
@@ -541,7 +541,7 @@
 			<label><span data-i18n="name"></span><input id="bmName" maxlength="60" /></label>
 			<label class="bm-only"><span data-i18n="address"></span><input id="bmUrl" dir="ltr" placeholder="https://" /></label>
 			<div class="grid2">
-				<label><span data-i18n="emojiOpt"></span><input id="bmEmoji" maxlength="8" class="emoji-in" placeholder="🙂" /></label>
+				<label><span data-i18n="emojiOpt"></span><input id="bmEmoji" maxlength="16" class="emoji-in" placeholder="🙂" /></label>
 				<label><span id="bmFolderLabel" data-i18n="kFolder"></span><select id="bmFolder"></select></label>
 			</div>
 			<p id="bmError" class="error" hidden></p>
@@ -549,7 +549,7 @@
 				<button id="bmDelete" class="btn btn-danger" type="button" hidden data-i18n="delete"></button>
 				<button id="bmImport" class="btn btn-ghost" type="button" data-i18n="importBrowser"></button>
 				<span></span>
-				<button class="btn btn-ghost" value="cancel" formnovalidate data-i18n="cancel"></button>
+				<button class="btn btn-ghost" type="button" data-close data-i18n="cancel"></button>
 				<button id="bmSave" class="btn" value="save" data-i18n="save"></button>
 			</div>
 		</form>
@@ -616,7 +616,7 @@
 			<div class="dialog-actions">
 				<span id="ibCount" class="muted small"></span>
 				<span></span>
-				<button class="btn btn-ghost" value="cancel" data-i18n="cancel"></button>
+				<button class="btn btn-ghost" type="button" data-close data-i18n="cancel"></button>
 				<button id="ibAdd" class="btn" value="add" data-i18n="addSelected"></button>
 			</div>
 		</form>
@@ -624,7 +624,7 @@
 
 	<dialog id="briefDialog" class="dialog brief-dlg">
 		<form method="dialog" class="dialog-body">
-			<div class="fal-head"><h3>☀️ <span data-i18n="morningBrief"></span></h3><span class="grow"></span><button class="icon-btn small" value="close" aria-label="close">✕</button></div>
+			<div class="fal-head"><h3>☀️ <span data-i18n="morningBrief"></span></h3><span class="grow"></span><button class="icon-btn small" type="button" data-close data-i18n-title="close" aria-label="close">✕</button></div>
 			<div id="briefBody" class="brief-body"></div>
 			<div class="dialog-actions"><label class="check small"><input id="briefAuto" type="checkbox" /> <span data-i18n="briefAuto"></span></label><button class="btn" value="close" data-i18n="briefGo"></button></div>
 		</form>
@@ -645,13 +645,13 @@
 	</div>
 	<dialog id="songDialog" class="dialog song-dlg">
 		<form method="dialog" class="dialog-body">
-			<div class="fal-head"><h3>🎵 <span data-i18n="songFind"></span></h3><span class="grow"></span><button class="icon-btn small" value="close" aria-label="close">✕</button></div>
+			<div class="fal-head"><h3>🎵 <span data-i18n="songFind"></span></h3><span class="grow"></span><button class="icon-btn small" type="button" data-close data-i18n-title="close" aria-label="close">✕</button></div>
 			<div id="songBody" class="song-body"></div>
 		</form>
 	</dialog>
 	<dialog id="weekDialog" class="dialog brief-dlg">
 		<form method="dialog" class="dialog-body">
-			<div class="fal-head"><h3>📊 <span data-i18n="weekSummary"></span></h3><span class="grow"></span><button class="icon-btn small" value="close" aria-label="close">✕</button></div>
+			<div class="fal-head"><h3>📊 <span data-i18n="weekSummary"></span></h3><span class="grow"></span><button class="icon-btn small" type="button" data-close data-i18n-title="close" aria-label="close">✕</button></div>
 			<div id="weekBody" class="brief-body"></div>
 			<div class="dialog-actions"><label class="check small"><input id="weekAuto" type="checkbox" /> <span data-i18n="weekAuto"></span></label><button class="btn" value="close" data-i18n="close"></button></div>
 		</form>
@@ -659,7 +659,7 @@
 	<div id="printArea" class="print-area" aria-hidden="true"></div>
 	<dialog id="falDialog" class="dialog fal-dlg">
 		<form method="dialog" class="dialog-body">
-			<div class="fal-head"><h3>🔮 <span data-i18n="hafezFal"></span></h3><span class="grow"></span><button class="icon-btn small" value="close" aria-label="close">✕</button></div>
+			<div class="fal-head"><h3>🔮 <span data-i18n="hafezFal"></span></h3><span class="grow"></span><button class="icon-btn small" type="button" data-close data-i18n-title="close" aria-label="close">✕</button></div>
 			<div id="falBody" class="fal-body"></div>
 			<div class="dialog-actions"><span></span><button id="falAgain" class="btn" type="button" data-i18n="falAgain"></button></div>
 		</form>
@@ -667,9 +667,9 @@
 	<dialog id="settingsDialog" class="dialog settings-dlg">
 		<form method="dialog" class="settings-wrap">
 			<header class="set-head">
-				<span data-i18n="settings"></span><span class="set-sep">‹</span><strong id="setSecTitle"></strong>
+				<span data-i18n="settings"></span><span class="set-sep">›</span><strong id="setSecTitle"></strong>
 				<span class="grow"></span>
-				<button class="icon-btn small set-close" value="close" data-i18n-title="close" aria-label="close">✕</button>
+				<button class="icon-btn small set-close" type="button" data-close data-i18n-title="close" aria-label="close">✕</button>
 			</header>
 			<nav id="setNav" class="set-nav">
 				<div class="set-find"><input id="setSearch" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="setSearch" /></div>
@@ -1117,7 +1117,7 @@
 			<div class="dialog-actions">
 				<button id="taskDelete" class="btn btn-danger" type="button" data-i18n="delete"></button>
 				<span></span>
-				<button class="btn btn-ghost" value="cancel" formnovalidate data-i18n="cancel"></button>
+				<button class="btn btn-ghost" type="button" data-close data-i18n="cancel"></button>
 				<button class="btn" value="save" data-i18n="save"></button>
 			</div>
 		</form>
@@ -1139,7 +1139,7 @@
 			<div class="dialog-actions">
 				<button id="boardDelete" class="btn btn-danger" type="button" data-i18n="deleteBoard"></button>
 				<span></span>
-				<button class="btn btn-ghost" value="cancel" formnovalidate data-i18n="cancel"></button>
+				<button class="btn btn-ghost" type="button" data-close data-i18n="cancel"></button>
 				<button class="btn" value="save" data-i18n="save"></button>
 			</div>
 		</form>

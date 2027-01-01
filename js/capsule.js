@@ -24,14 +24,22 @@
 		if (!dlg) { dlg = el("dialog", { id: "capsuleDialog", class: "dialog capsule-dlg" }); document.body.append(dlg); }
 		return dlg;
 	}
-	function addMonths(n) { const d = new Date(); d.setMonth(d.getMonth() + n); return H.dayKey(d); }
+	// The same day n months on; the 31st becomes the last day of a shorter month.
+	function addMonths(n) {
+		const now = new Date(), d = new Date(now.getFullYear(), now.getMonth() + n, 1, 12);
+		d.setDate(Math.min(now.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+		return H.dayKey(d);
+	}
 	function nextBirthday() {
 		const bd = setting("birthday", "");
 		if (!bd || !bd.date) return "";
-		const b = new Date(bd.date + "T12:00:00"), now = new Date();
-		const d = new Date(now.getFullYear(), b.getMonth(), b.getDate(), 12);
-		if (H.dayKey(d) <= today()) d.setFullYear(d.getFullYear() + 1);
-		return H.dayKey(d);
+		// In the calendar it was given in: a Persian birthday stays on its Persian date.
+		const ev = { date: bd.date, repeat: "yearly", cal: bd.cal || "gregory" }, now = new Date();
+		for (let i = 1; i < 400; i++) {
+			const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
+			if (EvCore.matches(ev, d)) return H.dayKey(d);
+		}
+		return "";
 	}
 	function nextNowruz() {
 		const y = new Date().getFullYear();

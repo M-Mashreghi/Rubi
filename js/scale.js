@@ -19,6 +19,15 @@
 	function lastSet() { try { return parseFloat(localStorage.getItem(SET)) || 1; } catch (e) { return 1; } }
 	// the window's size at 100 %
 	function base() { return [innerWidth * zoom, innerHeight * zoom]; }
+	/* The browser keeps one zoom for all Rubi tabs. So a zoom set by another Rubi window also resizes this page; only
+	 * a real change of this window's own size may set the zoom again, or two windows would pull it back and forth. */
+	var sized = null;
+	function resized() {
+		var b = base(), was = sized;
+		if (was && Math.abs(b[0] - was[0]) < 24 && Math.abs(b[1] - was[1]) < 24) return false;
+		sized = b;
+		return true;
+	}
 	function auto() { var b = base(); return autoFor(b[0], b[1]); }
 	function want() { var p = pref(); return p === "auto" ? auto() : Math.max(0.5, Math.min(2.5, parseFloat(p) || 1)); }
 	function setZoom(z) {
@@ -43,6 +52,7 @@
 				if (chrome.runtime.lastError) return;
 				zoom = z || 1;
 				document.documentElement.dataset.scale = String(zoom);
+				sized = base();
 				apply(false);
 			});
 			if (tabs.onZoomChange) tabs.onZoomChange.addListener(function (info) {
@@ -54,7 +64,9 @@
 		});
 	}
 	var t = 0;
-	addEventListener("resize", function () { clearTimeout(t); t = setTimeout(function () { apply(false); }, 250); });
+	function soon() { clearTimeout(t); t = setTimeout(function () { if (tabId != null && document.visibilityState === "visible" && resized()) apply(false); }, 250); }
+	addEventListener("resize", soon);
+	document.addEventListener("visibilitychange", soon);
 	window.UiScale = {
 		get: pref,
 		set: function (v) { try { if (v === "auto") localStorage.removeItem(KEY); else localStorage.setItem(KEY, String(v)); } catch (e) {} apply(true); },

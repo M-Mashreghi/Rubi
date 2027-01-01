@@ -2,6 +2,7 @@
 const BG_STRINGS = {
  "fa": {
   "shotFail": "گرفتن عکس از این صفحه ممکن نشد",
+  "laterSaved": "ذخیره شد: بعداً بخوانم ✓",
   "notifFocusDone": "جلسه‌ی تمرکز تمام شد 🎉",
   "notifBreakNext": "وقت استراحت ({m} دقیقه)",
   "notifBreakDone": "استراحت تمام شد",
@@ -18,6 +19,7 @@ const BG_STRINGS = {
  },
  "en": {
   "shotFail": "Couldn't capture this page",
+  "laterSaved": "Saved to Read later ✓",
   "notifFocusDone": "Focus session done 🎉",
   "notifBreakNext": "Time for a {m}-minute break",
   "notifBreakDone": "Break is over",
@@ -34,6 +36,7 @@ const BG_STRINGS = {
  },
  "fr": {
   "shotFail": "Impossible de capturer cette page",
+  "laterSaved": "Ajouté à « À lire plus tard » ✓",
   "notifFocusDone": "Session de concentration terminée 🎉",
   "notifBreakNext": "Place à une pause de {m} minutes",
   "notifBreakDone": "La pause est terminée",
@@ -50,6 +53,7 @@ const BG_STRINGS = {
  },
  "de": {
   "shotFail": "Diese Seite konnte nicht aufgenommen werden",
+  "laterSaved": "In „Später lesen“ gespeichert ✓",
   "notifFocusDone": "Fokuseinheit beendet 🎉",
   "notifBreakNext": "Zeit für {m} Minuten Pause",
   "notifBreakDone": "Pause vorbei",
