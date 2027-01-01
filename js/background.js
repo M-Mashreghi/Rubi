@@ -121,6 +121,7 @@ function insertSnippet(text) {
 	if (el && el.isContentEditable) return document.execCommand("insertText", false, text);
 	return false;
 }
+let inboxJob = Promise.resolve(); // one link at a time, so two quick clicks don't overwrite each other
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 	if (String(info.menuItemId).startsWith("snip:")) {
 		const id = String(info.menuItemId).slice(5);
@@ -137,9 +138,18 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 	const url = info.linkUrl || info.pageUrl;
 	if (!/^https?:/i.test(url || "")) return;
 	const title = info.linkUrl ? info.selectionText || "" : (tab && tab.title) || "";
-	const { kamyar_inbox: box = [] } = await chrome.storage.local.get("kamyar_inbox");
-	box.push({ url, title: String(title).slice(0, 200) });
-	await chrome.storage.local.set({ kamyar_inbox: box.slice(-200) });
+	inboxJob = inboxJob.catch(() => {}).then(async () => {
+		const { kamyar_inbox: box = [] } = await chrome.storage.local.get("kamyar_inbox");
+		box.push({ url, title: String(title).slice(0, 200) });
+		await chrome.storage.local.set({ kamyar_inbox: box.slice(-200) });
+	});
+	const t = await bgT();
+	const ok = await inboxJob.then(() => true, () => false);
+	if (!ok) return;
+	// A short word that it worked; it goes away by itself.
+	const nid = "hamyar-later-" + Date.now();
+	chrome.notifications.create(nid, { type: "basic", iconUrl: "icons/icon-128.png", title: t("laterSaved"), message: String(title || url).slice(0, 200), priority: 0, silent: true });
+	setTimeout(() => chrome.notifications.clear(nid), 4000);
 });
 
 // Focus mode: while it is on, the sites the person listed are blocked with declarativeNetRequest.
@@ -147,8 +157,10 @@ async function applyFocus() {
 	const { kamyar_focus: f } = await chrome.storage.local.get("kamyar_focus");
 	const old = await chrome.declarativeNetRequest.getDynamicRules();
 	const removeRuleIds = old.filter((r) => r.id >= 9000 && r.id < 9100).map((r) => r.id);
-	const sites = f && f.on ? (f.sites || []).map((s) => String(s).toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0]).filter((s) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(s)).slice(0, 60) : [];
-	const addRules = sites.map((s, i) => ({ id: 9000 + i, priority: 1, action: { type: "block" }, condition: { urlFilter: "||" + s, resourceTypes: ["main_frame"] } }));
+	const host = (s) => { try { return new URL("https://" + String(s).trim().toLowerCase().replace(/^https?:\/\//, "")).hostname.replace(/^www\./, ""); } catch { return ""; } };
+	const sites = f && f.on ? [...new Set((f.sites || []).map(host))].filter((s) => /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/.test(s)).slice(0, 60) : [];
+	// The site itself and everything under it (m.example.com), but not other names that only start the same.
+	const addRules = sites.map((s, i) => ({ id: 9000 + i, priority: 1, action: { type: "block" }, condition: { requestDomains: [s], resourceTypes: ["main_frame"] } }));
 	await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
 }
 chrome.storage.onChanged.addListener((c, area) => area === "local" && c.kamyar_focus && applyFocus());
@@ -293,15 +305,22 @@ async function checkAlerts() {
 			chrome.notifications.create("kamyar-alert-" + x.id + "-" + Date.now(), { type: "basic", iconUrl: "icons/icon-128.png", title: S.title, message: S[x.op === "<" ? "below" : "above"].replace("{name}", x.name || x.asset).replace("{price}", fmt(p, ir)).replace("{target}", fmt(Number(x.value), ir)), priority: 2 });
 		}
 	}
-	await chrome.storage.local.set({ kamyar_alert_fired: changed, kamyar_alert_last: { at: Date.now(), prices } });
+	// Asking for prices takes a while; keep what the person re-armed meanwhile, and forget deleted alerts.
+	const { kamyar_alert_fired: cur = {} } = await chrome.storage.local.get("kamyar_alert_fired");
+	const save = {};
+	for (const x of alerts) {
+		const v = changed[x.id] !== fired[x.id] ? changed[x.id] : cur[x.id];
+		if (v) save[x.id] = v;
+	}
+	await chrome.storage.local.set({ kamyar_alert_fired: save, kamyar_alert_last: { at: Date.now(), prices } });
 }
 chrome.alarms.onAlarm.addListener((a) => {
 	if (a.name === "kamyar-alerts") checkAlerts();
 	if (a.name === "kamyar-sounds-end") soundsState().then((s) => s && chrome.storage.local.set({ [SOUNDS]: { ...s, playing: false, endAt: 0 } }));
 });
 const ensureAlertAlarm = () => chrome.alarms.get("kamyar-alerts", (a) => !a && chrome.alarms.create("kamyar-alerts", { periodInMinutes: 5, delayInMinutes: 1 }));
-chrome.runtime.onInstalled.addListener(ensureAlertAlarm);
-chrome.runtime.onStartup.addListener(ensureAlertAlarm);
+// Every start of this worker looks for it: switching the extension off and on again clears alarms.
+ensureAlertAlarm();
 
 // Water and eye-break reminders. Settings live in hamyar_data.settings.care; the last time each one fired is in kamyar_care_state.
 // A visible Rubi tab shows its own card at the page edge; otherwise Chrome shows a notification (if allowed in the settings).
@@ -418,7 +437,8 @@ async function checkUpdate(force) {
 			const r = await chrome.runtime.requestUpdateCheck();
 			const status = r && (r.status || r[0]), version = r && (r.version || (r[1] && r[1].version));
 			if (status === "update_available" && version) await applyStoreUpdate(version);
-			else await chrome.storage.local.set({ kamyar_update: { at: Date.now(), latest: chrome.runtime.getManifest().version, newer: false, store: true } });
+			// "throttled" says nothing about versions, and an update that is waiting to go in stays ready.
+			else if (status === "no_update" && !(await chrome.storage.local.get("kamyar_update")).kamyar_update?.ready) await chrome.storage.local.set({ kamyar_update: { at: Date.now(), latest: chrome.runtime.getManifest().version, newer: false, store: true } });
 		} catch {}
 		return;
 	}
@@ -456,12 +476,11 @@ const ensureKamyarAlarms = () => {
 	chrome.alarms.get("kamyar-care", (a) => !a && chrome.alarms.create("kamyar-care", { periodInMinutes: 1, delayInMinutes: 1 }));
 	chrome.alarms.get("kamyar-update", (a) => !a && chrome.alarms.create("kamyar-update", { periodInMinutes: 360, delayInMinutes: 2 }));
 };
+ensureKamyarAlarms();
 chrome.runtime.onInstalled.addListener((d) => {
-	ensureKamyarAlarms();
 	if (d.reason === "update" && d.previousVersion !== chrome.runtime.getManifest().version) chrome.storage.local.set({ kamyar_whatsnew: { v: chrome.runtime.getManifest().version, from: d.previousVersion || "" }, kamyar_update: null });
 	chrome.storage.local.get("kamyar_reopen").then((r) => { if (r.kamyar_reopen) { chrome.storage.local.remove("kamyar_reopen"); chrome.tabs.create({}); } });
 });
-chrome.runtime.onStartup.addListener(ensureKamyarAlarms);
 
 /* ---------- Web focus: the floating timer on every site (js/web-timer.js) ----------
  * kamyar_webtimer.on shows it; it follows the Pomodoro state. The page asks for the optional
@@ -561,7 +580,6 @@ function hideFixed(hide) {
 			if (p === "fixed" || p === "sticky") { list.push([el, el.style.visibility]); el.style.visibility = "hidden"; }
 		}
 		window.__kamyarFixed = list;
-		document.documentElement.style.scrollBehavior = "auto";
 	} else {
 		for (const [el, v] of window.__kamyarFixed || []) el.style.visibility = v;
 		window.__kamyarFixed = null;
@@ -617,15 +635,20 @@ async function takeShot(kind, tab) {
 		} else {
 			// Entire page: scroll down a screen at a time and capture each strip (up to 40 screens).
 			const total = Math.min(info.total, info.h * 40);
-			await inTab(tab.id, hideFixed, [false]);
-			for (let y = 0; y < total; y += info.h) {
-				const at = await inTab(tab.id, (yy) => { scrollTo(0, yy); return new Promise((r) => requestAnimationFrame(() => setTimeout(() => r(scrollY), 160))); }, [y]);
-				if (y > 0) await inTab(tab.id, hideFixed, [true]);
-				shot.parts.push({ y: at, data: await grab(tab.windowId) });
-				if (at + info.h >= total) break;
+			try {
+				for (let y = 0; y < total; y += info.h) {
+					const at = await inTab(tab.id, (yy) => { scrollTo({ left: 0, top: yy, behavior: "instant" }); return new Promise((r) => requestAnimationFrame(() => setTimeout(() => r(scrollY), 160))); }, [y]);
+					if (y > 0) await inTab(tab.id, hideFixed, [true]);
+					// Another tab came to the front: its picture must not end up in this one.
+					if (!(await chrome.tabs.get(tab.id)).active) throw new Error(t("shotFail"));
+					shot.parts.push({ y: at, data: await grab(tab.windowId) });
+					if (at + info.h >= total) break;
+				}
+			} finally {
+				// The page gets its headers and its place back, also when something went wrong.
+				await inTab(tab.id, hideFixed, [false]).catch(() => {});
+				await inTab(tab.id, (x, y) => scrollTo({ left: x, top: y, behavior: "instant" }), [info.x, info.y]).catch(() => {});
 			}
-			await inTab(tab.id, hideFixed, [false]);
-			await inTab(tab.id, (x, y) => scrollTo(x, y), [info.x, info.y]);
 			shot.h = total;
 		}
 		const id = "s" + Date.now().toString(36);

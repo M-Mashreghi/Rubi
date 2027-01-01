@@ -36,7 +36,6 @@
 		else if (v !== "plan" && panel.parentNode !== home) home.prepend(panel);
 		if (v === "plan") Plan.show();
 		if (v === "apps" && window.Services) Services.render();
-		if (v === "apps") Services.render();
 		document.querySelectorAll(".rail-btn[data-go]").forEach((b) => b.classList.toggle("active", b.dataset.go === v));
 		document.documentElement.dataset.view = v;
 	}
@@ -141,7 +140,9 @@
 		const list = H.widgetOn("rates") ? H.ticker || [] : [];
 		const ul = $("tickerList");
 		const occ = occRows();
-		if (!list.length) return ul.replaceChildren(...occ, ...(H.widgetOn("rates") ? [el("li", { class: "muted small" }, t("loading"))] : []));
+		// No list yet: still loading. An empty one: nothing could be loaded, or every rate is switched off in Settings.
+		const note = !H.widgetOn("rates") ? "" : !H.ticker ? "loading" : H.tickerFail ? "ratesFail" : "";
+		if (!list.length) return ul.replaceChildren(...occ, ...(note ? [el("li", { class: "muted small" }, t(note))] : []));
 		ul.replaceChildren(
 			...occ,
 			...list.map((r) =>

@@ -21,15 +21,15 @@
 		if (!city || !window.Prayer) return null;
 		const now = Prayer.nowInCity(city.tz);
 		const today = Prayer.compute(now.date, city.lat, city.lon, now.off);
-		const y = new Date(now.date.getTime() - 86400000);
+		const y = new Date(now.date.getFullYear(), now.date.getMonth(), now.date.getDate() - 1, 12);
 		const yest = Prayer.compute(y, city.lat, city.lon, now.off);
 		const c = cfg();
-		const day = now.date.toISOString().slice(0, 10);
+		const day = EvCore.dstr(now.date);
 		for (const w of WIN) {
 			if (!c[w.k]) continue;
 			let from = today[w.from], to = today[w.to], d = day;
 			// After midnight (local), the evening window may still be yesterday's.
-			if (w.k === "isha" && now.hours < today.fajr) { from = yest[w.from] - 24; to = yest[w.to] - 24; d = y.toISOString().slice(0, 10); }
+			if (w.k === "isha" && now.hours < (isFinite(today.fajr) ? today.fajr : 12)) { from = yest[w.from] - 24; to = yest[w.to] - 24; d = EvCore.dstr(y); }
 			if (!isFinite(from) || !isFinite(to)) continue;
 			if (now.hours >= from && now.hours < to) return { w, left: to - now.hours, endAt: to, day: d };
 		}
@@ -37,7 +37,7 @@
 	}
 	const clock = (h) => {
 		const s = Math.max(0, Math.round(h * 3600));
-		const two = (n) => num(String(n).padStart(2, "0"));
+		const two = (n) => num(n, { minimumIntegerDigits: 2 });
 		return num(Math.floor(s / 3600)) + ":" + two(Math.floor((s % 3600) / 60)) + ":" + two(s % 60);
 	};
 

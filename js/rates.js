@@ -144,18 +144,29 @@
 		if (d.stocks) for (const x of d.stocks) tick.push({ key: "s:" + x.sym, label: stockName(x.sym, { shortName: x.short }), value: x.index ? num(x.price, { maximumFractionDigits: 0 }) : money(x.price, x.cur), change: x.change == null ? 0 : x.change >= 0 ? 1 : -1, pct: x.change });
 		const off = setting("tickerOff", {}) || {};
 		H.ticker = tick.filter((x) => !off[x.key]);
+		H.tickerFail = false;
 		window.dispatchEvent(new Event("hamyar-rates"));
 		$("ratesUpdated").textContent = t("updatedAt", { time: new Intl.DateTimeFormat(I18n.locale, { hour: "2-digit", minute: "2-digit" }).format(new Date(d.at)) });
 	}
 
-	async function render(force = false) {
+	let turn = 0, tried = 0; // of two loads at the same time (a quick change of currency), only the last one draws
+	async function render(force = false, reload = force) {
 		if (!H.widgetOn("rates")) return;
-		if (!data || force) {
+		if (!data || reload) {
+			const mine = ++turn;
 			if (!data) $("ratesBody").replaceChildren(el("p", { class: "muted" }, t("loading")));
+			tried = Date.now();
 			try {
-				data = await load(force);
+				const d = await load(force);
+				if (mine !== turn) return;
+				data = d;
 			} catch {
+				if (mine !== turn) return;
 				$("ratesBody").replaceChildren(el("p", { class: "error" }, t("ratesFail")));
+				// The home page says so too, instead of "Loading…" for ever.
+				H.ticker = [];
+				H.tickerFail = true;
+				window.dispatchEvent(new Event("hamyar-rates"));
 				return;
 			}
 		}
@@ -174,5 +185,9 @@
 	$("ratesUpdated").addEventListener("click", () => render(true));
 	// Every rate the home ticker can show, for the settings checklist: [key, label key, needs a Navasan key].
 	window.Rates = { DEF_STOCKS, TICKER: [...NAVASAN.map(([, l]) => ["ir:" + l, l, true]), ...COINS.map(([id, l]) => ["c:" + id, l, false]), ...FIAT.map((c) => ["f:" + c, FIAT_KEY[c], false])] };
-	setInterval(() => document.visibilityState === "visible" && render(true), TTL);
+	// Kept fresh while the page is open, also right when one comes back to a tab that was left for hours.
+	const freshen = () => document.visibilityState === "visible" && tried && Date.now() - tried >= TTL && render(false, true);
+	setInterval(freshen, 60000);
+	document.addEventListener("visibilitychange", freshen);
+	window.addEventListener("online", () => render(false, true));
 })();

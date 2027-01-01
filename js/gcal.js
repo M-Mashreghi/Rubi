@@ -36,12 +36,14 @@
 	function expand(ev, calColor) {
 		const allDay = !!(ev.start && ev.start.date);
 		const start = allDay ? new Date(ev.start.date + "T12:00") : new Date(ev.start.dateTime);
-		let end = allDay ? new Date(ev.end.date + "T12:00") : new Date(ev.end.dateTime);
-		if (allDay) end = new Date(end.getTime() - 86400000); // end date is exclusive
-		const days = [];
-		for (let d = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12); d <= end || days.length === 0; d = new Date(d.getTime() + 86400000)) {
+		const end = !ev.end ? new Date(start) : allDay ? new Date(ev.end.date + "T12:00") : new Date(ev.end.dateTime);
+		if (allDay && ev.end) end.setDate(end.getDate() - 1); // end date is exclusive
+		// Every day the event touches: a party from 21:00 to 2:00 is on both days, one that ends at midnight is not.
+		const days = [dayKey(start)];
+		const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+		while (d < end && days.length <= 62) {
 			days.push(dayKey(d));
-			if (days.length > 62) break;
+			d.setDate(d.getDate() + 1);
 		}
 		const tf = new Intl.DateTimeFormat(I18n.locale, { hour: "2-digit", minute: "2-digit" });
 		return { title: ev.summary || "(—)", link: ev.htmlLink, allDay, start, end: allDay ? null : end, days, timeText: allDay ? "" : tf.format(start), color: calColor };
@@ -66,11 +68,13 @@
 	};
 	async function icalEvents(from, to) {
 		const urls = await icalUrls();
-		const lists = await Promise.all(urls.map(async (u, i) => {
+		const lists = await Promise.allSettled(urls.map(async (u, i) => {
 			const text = await icsText(u);
 			return ICal.between(text, from, to).map((e) => ({ ...expand(e, ICAL_COLORS[i % ICAL_COLORS.length]), link: dayLink(e) }));
 		}));
-		return lists.flat();
+		// One calendar that can't be read doesn't hide the others.
+		if (lists.every((r) => r.status === "rejected")) throw lists[0].reason;
+		return lists.flatMap((r) => r.value || []);
 	}
 	async function oauthEvents(from, to) {
 		const cals = await get(`${API}/users/me/calendarList?minAccessRole=reader&fields=items(id,selected,backgroundColor)`);
@@ -89,11 +93,15 @@
 			const k = from.toISOString() + to.toISOString();
 			const hit = cache.get(k);
 			if (hit && Date.now() - hit.at < TTL) return hit.list;
-			const oauthOn = !!(await chrome.storage.local.get(KEY))[KEY];
-			const parts = await Promise.allSettled([icalEvents(from, to), oauthOn ? oauthEvents(from, to) : Promise.resolve([])]);
+			// Only the connected ways in count, so a failed sign-in shows as a problem and not as an empty calendar.
+			const jobs = [];
+			if ((await icalUrls()).length) jobs.push(icalEvents(from, to));
+			if ((await chrome.storage.local.get(KEY))[KEY]) jobs.push(oauthEvents(from, to));
+			if (!jobs.length) return [];
+			const parts = await Promise.allSettled(jobs);
 			if (parts.every((p) => p.status === "rejected")) throw parts[0].reason;
 			const list = parts.flatMap((p) => (p.status === "fulfilled" ? p.value : [])).sort((a, b) => a.start - b.start);
-			cache.set(k, { at: Date.now(), list });
+			if (parts.every((p) => p.status === "fulfilled")) cache.set(k, { at: Date.now(), list });
 			return list;
 		},
 		/** Events by day ("yyyy-mm-dd") for a list of days, whole days included. fail: Google couldn't be read. */

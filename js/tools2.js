@@ -3,7 +3,6 @@
 	"use strict";
 	const { $, el, num, setting, toast } = H;
 	const hasLocal = () => !!globalThis.chrome?.storage?.local;
-	const toLatin = (s) => String(s).replace(/[۰-۹]/g, (c) => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[,٬،\s]/g, "").replace(/٫/g, ".");
 
 	/* ---------- price alerts ---------- */
 	const COINS = [["bitcoin", "Bitcoin", "بیت‌کوین"], ["ethereum", "Ethereum", "اتریوم"], ["tether", "Tether", "تتر"], ["binancecoin", "BNB", "بایننس‌کوین"], ["solana", "Solana", "سولانا"], ["ripple", "XRP", "ریپل"], ["dogecoin", "Dogecoin", "دوج‌کوین"], ["the-open-network", "Toncoin", "تون‌کوین"], ["cardano", "Cardano", "کاردانو"], ["tron", "TRON", "ترون"], ["pax-gold", "Gold (oz)", "طلا (اونس)"]];
@@ -80,7 +79,7 @@
 			asset = "s:" + sym;
 			name = sym;
 		}
-		const value = Number(toLatin($("alertValue").value));
+		const value = H.parseNum($("alertValue").value);
 		if (!(value > 0)) return toast(t("alertBad"));
 		Store.add("alert", { asset, name, op: $("alertOp").value, value });
 		$("alertValue").value = "";
@@ -131,8 +130,7 @@
 		const text = $("snipText").value;
 		if (!text.trim()) return;
 		const title = $("snipTitle").value.trim().slice(0, 40);
-		if (editing) Store.update(editing, { title, text });
-		else Store.add("snippet", { title, text });
+		if (!editing || !Store.update(editing, { title, text })) Store.add("snippet", { title, text });
 		editSnippet(null);
 	});
 	$("snipCancel").addEventListener("click", () => editSnippet(null));

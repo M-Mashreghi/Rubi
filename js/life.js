@@ -63,10 +63,13 @@
 
 	/* ---------- gratitude journal ---------- */
 	const journalOf = (k) => Store.list("journal").find((x) => x.date === k);
+	let draftDay = null;
+	$("journalForm").addEventListener("input", () => (draftDay = dkey()));
 	function drawJournal() {
 		const j = journalOf(dkey());
 		const inputs = [...document.querySelectorAll("#journalForm .j-line")];
-		if (!inputs.some((i) => i === document.activeElement)) inputs.forEach((inp, i) => (inp.value = (j && j.lines[i]) || ""));
+		// Lines typed but not saved yet stay, whatever else on the page changes meanwhile (until the next day).
+		if (draftDay !== dkey()) inputs.forEach((inp, i) => (inp.value = (j && j.lines[i]) || ""));
 		$("journalSaved").textContent = j ? t("jSavedToday") : "";
 		let streak = 0;
 		for (let i = j ? 0 : 1; ; i++) { const d = new Date(); d.setDate(d.getDate() - i); if (!journalOf(dkey(d))) break; streak++; }
@@ -75,9 +78,11 @@
 	$("journalForm").addEventListener("submit", (e) => {
 		e.preventDefault();
 		const lines = [...document.querySelectorAll("#journalForm .j-line")].map((i) => i.value.trim());
-		if (!lines.some(Boolean)) return;
 		const j = journalOf(dkey());
-		if (j) Store.update(j.id, { lines });
+		if (!j && !lines.some(Boolean)) return;
+		draftDay = null;
+		if (!lines.some(Boolean)) Store.remove(j.id);
+		else if (j) Store.update(j.id, { lines });
 		else Store.add("journal", { date: dkey(), lines });
 		document.activeElement?.blur();
 		toast(t("jSaved"));
@@ -126,7 +131,8 @@
 	const clocks = () => setting("worldClocks", null) || [{ tz: "Asia/Tehran" }, { tz: "Europe/London" }, { tz: "America/New_York" }];
 	const offsetMin = (tz, d = new Date()) => {
 		const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(d).map((x) => [x.type, x.value]));
-		return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - d.getTime()) / 60000);
+		// Both sides in whole minutes: with the seconds left in, half of every minute came out one minute off.
+		return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) / 60000 - Math.floor(d.getTime() / 60000);
 	};
 	function drawClocks() {
 		const now = new Date();
@@ -173,6 +179,7 @@
 		const list = upcomingTrips();
 		if (!list.length) {
 			card.classList.add("empty");
+			card.classList.remove("has-img");
 			card.style.removeProperty("--trip-img");
 			card.replaceChildren(el("button", { type: "button", class: "trip-add", onclick: () => openTrip(null) }, "✈️ ", t("tripAddCta")));
 			return;
@@ -199,8 +206,8 @@
 	}
 	/* Ready-made countdowns: the date is worked out from the Persian or Gregorian calendar. */
 	function persianMD(d) {
-		const p = Object.fromEntries(new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", { month: "numeric", day: "numeric" }).formatToParts(d).map((x) => [x.type, x.value]));
-		return [Number(p.month), Number(p.day)];
+		const p = EvCore.parts("persian", d);
+		return [p.month, p.day];
 	}
 	// First day from tomorrow on that passes test(d); null within ~400 days.
 	function nextDay(test) {
@@ -275,13 +282,16 @@
 	});
 	$("tripPhotoRm").addEventListener("click", () => { pendingImg = null; $("tripPhotoRm").hidden = true; });
 	$("tripForm").addEventListener("submit", (e) => {
-		if (e.submitter && e.submitter.value !== "save") return;
 		const v = { title: $("tripTitle").value.trim(), date: $("tripDate").value, emoji: $("tripEmoji").value.trim() };
-		if (!v.title || !v.date) return e.preventDefault();
-		const x = editingTrip ? (Store.update(editingTrip.id, v), editingTrip) : Store.add("trip", v);
-		if (pendingImg !== undefined) {
-			try { ls("kamyar_trip_img_" + x.id, pendingImg); } catch { toast(t("wallTooBig")); }
+		if (!v.title || !v.date) {
+			e.preventDefault();
+			if (!v.title) { $("tripTitle").value = ""; $("tripTitle").reportValidity(); }
+			return;
 		}
+		const x = (editingTrip && Store.update(editingTrip.id, v)) || Store.add("trip", v);
+		if (pendingImg) {
+			try { localStorage.setItem("kamyar_trip_img_" + x.id, pendingImg); } catch { setTimeout(() => toast(t("wallTooBig"))); }
+		} else if (pendingImg === null) ls("kamyar_trip_img_" + x.id, null);
 		tripIdx = Math.max(0, upcomingTrips().findIndex((y) => y.id === x.id));
 		drawTrip();
 	});

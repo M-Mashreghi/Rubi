@@ -42,6 +42,19 @@
 		return res;
 	}
 
+	/** Runs fn with the file's id; when the file is gone (deleted from another device), looks it up once more. */
+	async function withFile(interactive, fn) {
+		const known = !!fileId;
+		const id = await findFile(interactive);
+		try {
+			return await fn(id);
+		} catch (e) {
+			if (!known || !id || e.status !== 404) throw e;
+			fileId = null;
+			return fn(await findFile(interactive));
+		}
+	}
+
 	async function findFile(interactive) {
 		if (fileId) return fileId;
 		const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
@@ -52,9 +65,8 @@
 	}
 
 	async function download(interactive) {
-		const id = await findFile(interactive);
-		if (!id) return null;
-		const res = await request(`${API}/files/${id}?alt=media`, {}, interactive);
+		const res = await withFile(interactive, (id) => id && request(`${API}/files/${id}?alt=media`, {}, interactive));
+		if (!res) return null;
 		try {
 			return await res.json();
 		} catch {
@@ -64,11 +76,8 @@
 
 	async function upload(data, interactive) {
 		const body = JSON.stringify(data);
-		const id = await findFile(interactive);
-		if (id) {
-			await request(`${UPLOAD}/files/${id}?uploadType=media`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body }, interactive);
-			return;
-		}
+		const done = await withFile(interactive, (id) => id && request(`${UPLOAD}/files/${id}?uploadType=media`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body }, interactive));
+		if (done) return;
 		const boundary = "hamyar" + Math.random().toString(36).slice(2);
 		const meta = JSON.stringify({ name: FILE_NAME, parents: ["appDataFolder"], mimeType: "application/json" });
 		const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
@@ -104,7 +113,7 @@
 		async sync(local, interactive = false) {
 			const remote = await download(interactive);
 			const merged = remote ? window.Store.merge(local, remote) : window.Store.normalize(local);
-			await upload(merged, interactive);
+			if (!remote || JSON.stringify(merged) !== JSON.stringify(window.Store.normalize(remote))) await upload(merged, interactive);
 			await Drive.setEnabled(true, { lastSync: Date.now() });
 			return merged;
 		},

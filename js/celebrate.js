@@ -344,13 +344,13 @@
 	function maybeShow() {
 		if (!on() || $("celebrate")) return;
 		if (!$("setup").hidden || H.tourOpen?.() || document.visibilityState !== "visible") return;
-		// Wait for the morning brief or another window to close first.
-		if (document.querySelector("dialog[open]")) { clearTimeout(waitT); waitT = setTimeout(maybeShow, 2000); return; }
 		let seen = {};
 		try { seen = JSON.parse(ls("rubi_cele_seen") || "{}"); } catch {}
 		const today = H.dayKey();
 		const c = todays().find((x) => seen[x.id] !== today);
 		if (!c) return;
+		// Wait for the morning brief or another window to close, and for a pause in the typing.
+		if (!H.mayInterrupt()) { clearTimeout(waitT); waitT = setTimeout(maybeShow, 2000); return; }
 		seen[c.id] = today;
 		ls("rubi_cele_seen", JSON.stringify(seen));
 		H.bump?.("cele_" + c.id);

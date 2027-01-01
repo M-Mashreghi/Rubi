@@ -170,6 +170,9 @@ main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 48px; }
 
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; display: flex; gap: 16px; align-items: center; box-shadow: var(--shadow); z-index: 10; font-size: 14px; }
 .toast[hidden] { display: none; }
+/* As popovers they get the browser's own inset and margin; undo that, so our own place counts. */
+.toast[popover] { inset: auto auto 24px 50%; margin: 0; border: 0; overflow: visible; max-width: min(560px, calc(100vw - 32px)); width: max-content; }
+.menu-root[popover] { inset: auto; margin: 0; }
 .toast .link-btn { color: color-mix(in srgb, var(--accent) 60%, var(--bg)); font-weight: 600; padding: 0; }
 
 /* ---------- widgets ---------- */
@@ -178,8 +181,9 @@ main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 48px; }
 .cal-title { cursor: pointer; font-size: 16px !important; text-align: center; flex: 1; }
 .cal-nav span::before { content: "‹"; font-size: 20px; }
 .cal-nav .arrow-next::before { content: "›"; }
-[dir="rtl"] .cal-nav .arrow-prev::before { content: "›"; }
-[dir="rtl"] .cal-nav .arrow-next::before { content: "‹"; }
+/* in right-to-left pages the browser mirrors ‹ and › by itself */
+[dir="rtl"] [data-i18n-ph]:placeholder-shown, [dir="rtl"] [dir="auto"]:placeholder-shown { direction: rtl; }
+input:placeholder-shown { text-overflow: ellipsis; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
 .cal-wd { font-size: 12px; color: var(--muted); padding: 2px 0 4px; }
 .cal-wd.off { color: var(--danger); }
@@ -1539,12 +1543,13 @@ html.has-wall .cal-foot-btn:hover { background: color-mix(in srgb, var(--accent)
 .folder-dlg { width: min(560px, calc(100vw - 32px)); border-radius: 22px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); box-shadow: 0 24px 70px rgb(0 0 0 / .4); }
 .folder-dlg::backdrop { background: rgb(8 10 18 / .38); backdrop-filter: blur(6px); }
 .folder-dlg .dialog-body { padding: 18px 20px 22px; gap: 16px; }
-.folder-head { align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid color-mix(in srgb, var(--text) 9%, transparent); }
+.folder-head { align-items: center; flex-wrap: nowrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid color-mix(in srgb, var(--text) 9%, transparent); }
 .folder-face .folder-icon.big { width: 52px; height: 52px; grid-template-columns: repeat(2, 19px); grid-auto-rows: 19px; }
 .folder-face .folder-icon.big .fcell { width: 19px; height: 19px; }
-.folder-face .folder-icon.big.empty { font-size: 30px; }
+.folder-face .folder-icon.big.empty { font-size: 30px; grid-template-columns: 1fr; grid-auto-rows: auto; }
 .folder-face { display: block; flex: none; }
-.folder-ttl { display: flex; flex-direction: column; min-width: 0; }
+.folder-ttl { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.folder-head > :is(button, .grow) { flex: none; }
 .folder-ttl h3 { margin: 0; font-size: 18px; }
 .folder-count { font-size: 12.5px; color: var(--muted); }
 #folderList.tiles { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; margin: 0; max-height: min(60vh, 520px); overflow: auto; padding: 4px; }

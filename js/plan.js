@@ -43,14 +43,10 @@
 		return blocks;
 	}
 
-	let gcal = {};
-	async function loadGcal(from, to) {
-		gcal = {};
-		if (window.GCal) gcal = (await GCal.byDay([from, to])).map;
-	}
-
+	let turn = 0; // of two renders at the same time (quick clicks on ‹ ›), only the last one draws
 	async function render() {
 		if ($("viewPlan").hidden) return;
+		const mine = ++turn;
 		const cal = H.calOrder()[0];
 		const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
 		const dm = new Intl.DateTimeFormat(`${I18n.locale}-u-ca-${cal}`, { day: "numeric", month: "long" });
@@ -64,7 +60,8 @@
 			return el("div", { class: "wk-day" + (key(d) === today ? " today" : "") + (off ? " off" : ""), title: o.map((x) => x.emoji + " " + x.name).join("\n") || null },
 				el("strong", {}, wd.format(d)), el("small", {}, dm.format(d), o.length ? " " + o.map((x) => x.emoji).join("") : ""));
 		}));
-		await loadGcal(days[0], days[6]);
+		const gcal = window.GCal ? (await GCal.byDay([days[0], days[6]])).map : {};
+		if (mine !== turn) return;
 		const tasks = Store.list("todo").filter((x) => x.due && (!x.done || setting("planShowDone", false)));
 		const allRow = [el("span", { class: "wk-gutter small muted" }, t("allDay"))];
 		const cols = [];
@@ -75,7 +72,8 @@
 			for (const m of Events.forDay(d)) {
 				const s = mins(m.ev.start);
 				if (m.ev.kind === "birthday" || m.ev.allDay || s == null) all.push({ title: (m.ev.kind === "birthday" ? "🎂 " : "") + m.title, bday: m.ev.kind === "birthday", color: m.color, open: () => Events.openEditor(m.ev) });
-				else timed.push({ s, e: Math.max(s + 20, mins(m.ev.end) || s + 60), title: m.title, sub: m.time, color: m.color, open: () => Events.openEditor(m.ev) });
+				// An end before the start means the next day: draw it to midnight.
+				else timed.push({ s, e: m.ev.end && mins(m.ev.end) < s ? 24 * 60 : Math.min(24 * 60, Math.max(s + 20, mins(m.ev.end) || s + 60)), title: m.title, sub: m.time, color: m.color, open: () => Events.openEditor(m.ev) });
 			}
 			for (const x of tasks.filter((x) => x.due === k)) {
 				const s = mins(x.time);

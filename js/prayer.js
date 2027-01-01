@@ -84,8 +84,13 @@
 		const times = compute(now.date, city.lat, city.lon, now.off);
 		$("prayerCity").textContent = city.name;
 		let next = ORDER.find((k) => k !== "midnight" && isFinite(times[k]) && times[k] > now.hours);
-		let nextAt = next ? times[next] : times.fajr + 24;
-		if (!next) next = "fajr";
+		let nextAt = next && times[next];
+		if (!next) {
+			// The first one of tomorrow. In a far-northern summer there is no dawn or nightfall; the next one that exists counts.
+			const tm = compute(new Date(now.date.getFullYear(), now.date.getMonth(), now.date.getDate() + 1, 12), city.lat, city.lon, now.off);
+			next = ORDER.find((k) => isFinite(tm[k])) || "dhuhr";
+			nextAt = tm[next] + 24;
+		}
 		const left = Math.max(0, Math.round((nextAt - now.hours) * 60));
 		const leftTxt = new Intl.NumberFormat(I18n.locale, { minimumIntegerDigits: 1 }).format(Math.floor(left / 60)) + ":" + new Intl.NumberFormat(I18n.locale, { minimumIntegerDigits: 2 }).format(left % 60);
 		$("prayerBody").replaceChildren(

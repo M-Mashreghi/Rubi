@@ -6,7 +6,7 @@
 
 	const latin = (s) => String(s)
 		.replace(/[۰-۹]/g, (c) => "۰۱۲۳۴۵۶۷۸۹".indexOf(c)).replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c))
-		.replace(/٫/g, ".").replace(/٪/g, "%").replace(/(\d)[٬,](?=\d{3}\b)/g, "$1").replace(/[×✕]/g, "*").replace(/[÷]/g, "/").replace(/(\d)\s*x\s*(\d)/gi, "$1*$2")
+		.replace(/٫/g, ".").replace(/٪/g, "%").replace(/(\d)[٬,](?=\d{3}\b)/g, "$1").replace(/(\d),(?=\d)/g, "$1.").replace(/[×✕]/g, "*").replace(/[÷]/g, "/").replace(/(\d)\s*x\s*(\d)/gi, "$1*$2")
 		.replace(/‌/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 
 	/* ---------- a small, safe arithmetic parser (no eval) ---------- */
@@ -22,8 +22,6 @@
 		}
 		function atom() {
 			if (peek() === "(") { i++; const v = expr(); if (s[i++] !== ")") throw 0; return v; }
-			if (peek() === "-") { i++; return -atom(); }
-			if (peek() === "+") { i++; return atom(); }
 			if (s.startsWith("sqrt", i)) { i += 4; return Math.sqrt(atom()); }
 			if (s.startsWith("pi", i)) { i += 2; return Math.PI; }
 			let v = num_();
@@ -32,17 +30,29 @@
 		}
 		function pow() {
 			const b = atom();
-			if (peek() === "^") { i++; return Math.pow(b, pow()); }
+			if (peek() === "^") { i++; return Math.pow(b, signed()); }
 			return b;
 		}
+		// The sign comes after the power: -2^2 is -4, and 2^-1 is a half.
+		function signed() {
+			if (peek() === "-") { i++; return -signed(); }
+			if (peek() === "+") { i++; return signed(); }
+			return pow();
+		}
 		function term() {
-			let v = pow();
-			while (peek() === "*" || peek() === "/") v = s[i++] === "*" ? v * pow() : v / pow();
+			let v = signed();
+			while (peek() === "*" || peek() === "/") v = s[i++] === "*" ? v * signed() : v / signed();
 			return v;
 		}
 		function expr() {
 			let v = term();
-			while (peek() === "+" || peek() === "-") v = s[i++] === "+" ? v + term() : v - term();
+			while (peek() === "+" || peek() === "-") {
+				const sign = s[i++] === "+" ? 1 : -1;
+				// "200 + 10%" means ten percent of 200, as on a pocket calculator.
+				const part = /^(\d*\.?\d+)%(?=$|[+\-)])/.exec(s.slice(i));
+				if (part) { i += part[0].length; v += (sign * v * parseFloat(part[1])) / 100; }
+				else v += sign * term();
+			}
 			return v;
 		}
 		const v = expr();
@@ -159,7 +169,7 @@
 		const q = latin(raw);
 		if (!q || q.length > 80) return null;
 		// Plain arithmetic: needs at least one operator between numbers.
-		if (/^[\d\s.+\-*/()%^]+$|sqrt|pi/.test(q) && /\d\s*[-+*/^%]\s*[\d(]|sqrt|\d%/.test(q)) {
+		if (/^[\d\s.+\-*/()%^]+$|sqrt|pi/.test(q) && /\d\s*[-+*/^%]\s*[-+]?[\d(.]|\)\s*[-+*/^]|sqrt|\d%/.test(q)) {
 			try {
 				const v = calc(q);
 				return { text: fmt(v), copy: String(+v.toFixed(10)), hint: q.replace(/\*/g, "×").replace(/\//g, "÷") + " =" };

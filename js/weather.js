@@ -106,10 +106,13 @@
 		);
 	}
 
+	let turn = 0, tried = 0; // of two loads at the same time (a quick change of city), only the last one draws
 	async function render(force = false) {
 		if (!H.widgetOn("weather")) return;
+		const mine = ++turn;
 		const city = setting("city");
 		if (!city) {
+			data = null;
 			message(t("enterCity"));
 			H.wx = null;
 			window.dispatchEvent(new Event("hamyar-wx"));
@@ -119,10 +122,13 @@
 		showForm(false);
 		if (!data || force) {
 			if (!$("wxBody").childElementCount) message(t("loading"));
+			tried = Date.now();
 			try {
-				data = await load(city, force);
+				const d = await load(city, force);
+				if (mine !== turn) return;
+				data = d;
 			} catch {
-				message(t("wxFail"), true);
+				if (mine === turn) message(t("wxFail"), true);
 				return;
 			}
 		}
@@ -149,7 +155,7 @@
 			if (!results.length) return list.replaceChildren(el("li", { class: "muted small" }, t("cityNotFound")));
 			list.replaceChildren(
 				...results.map((p) =>
-					el("li", {}, el("button", { class: "wx-pick", type: "button", onclick: () => { data = null; $("wxBody").replaceChildren(); Store.setSetting("city", { name: p.name, lat: +p.latitude.toFixed(3), lon: +p.longitude.toFixed(3), tz: p.timezone || null }); } }, [p.name, p.admin1, p.country].filter(Boolean).join(", ")))
+					el("li", {}, el("button", { class: "wx-pick", type: "button", onclick: () => { data = null; $("wxBody").replaceChildren(); Store.setSetting("city", { name: p.name, lat: +p.latitude.toFixed(3), lon: +p.longitude.toFixed(3), tz: p.timezone || null }); render(); } }, [p.name, p.admin1, p.country].filter(Boolean).join(", ")))
 				)
 			);
 		} catch {
@@ -166,6 +172,9 @@
 		if (cityChanged) data = null;
 		render();
 	});
-	setInterval(() => document.visibilityState === "visible" && render(true), TTL);
+	// Kept fresh while the page is open, also right when one comes back to a tab that was left for hours.
+	const freshen = () => { if (document.visibilityState === "visible" && data && Date.now() - tried >= TTL) { data = null; render(); } };
+	setInterval(freshen, 60000);
+	document.addEventListener("visibilitychange", freshen);
 	window.addEventListener("online", () => render(true));
 })();
